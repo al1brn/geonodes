@@ -1,52 +1,46 @@
-from .socket import Socket
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root.integer
+# Description: Shared Integer socket root and handwritten operations.
+# Blender: 5.3.x
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Shared Integer socket root and handwritten operations.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : sock_integer
----------------------
-- Integer socket
-
-Generated environment classes inherit from this shared root: Integer
-the environment supplies the generated node methods.
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
 """
+
+from .socket import Socket
 
 __author__ = "Alain Bernard"
 __email__  = "lesideesfroides@gmail.com"
 __copyright__ = "Copyright (c) 2025, Alain Bernard"
 __license__ = "GNU GPL V3"
-__version__ = "3.0.0"
-__blender_version__ = "4.3.0"
 
 from ..common import utils as utils
 from .node import Node
+from ..common.sockettype import SocketType
 class Integer(Socket):
 
     SOCKET_TYPE = 'INT'
+
+    def index_switch(self, *values):
+        """Select a value using this integer as the index.
+
+        The first value determines the output socket type.
+        """
+        if not values:
+            raise ValueError("index_switch requires at least one value.")
+        data_type = SocketType.get_data_type_for_node(
+            values[0], 'GeometryNodeIndexSwitch', float_int=False)
+        node = Node(
+            'Index Switch', *values,
+            named_sockets={'Index': self}, data_type=data_type)
+        return node._out
+
 
     def __init__(self,
         value = None,

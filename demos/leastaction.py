@@ -1,3 +1,11 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.leastaction
+# Description: Maupertuis and Lagrange least-action demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 from geonodes import *
 
 def demo_maupertuis(rebuild=False):

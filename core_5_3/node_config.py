@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.node_config
+# Description: Legacy generated node parameter/socket correspondence snapshot.
+# Blender: not recorded; retained in the Blender 5.3 API package
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Generated node parameter and socket correspondences."""
 
 NODE_CONFIG = {'GeometryNodeTree': {'FunctionNodeAlignEulerToVector': {'driving_parameters': (),

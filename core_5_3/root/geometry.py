@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root.geometry
+# Description: Shared geometry socket root and geometry-joining operations.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Shared geometry socket root; geometry-specific behavior lives in its environment."""
 from .socket import Socket
 from .node import Node

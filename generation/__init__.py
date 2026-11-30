@@ -1,6 +1,9 @@
 """Generation utilities and Blender-version destination selection."""
 
 from pathlib import Path
+from importlib import import_module, invalidate_caches, reload
+from importlib.util import cache_from_source
+import sys
 import bpy
 
 from .._versions import core_configuration, core_name
@@ -21,6 +24,36 @@ def target_core(folder=None):
             'Copy an existing versioned core here before generating a new version.'
         )
     return destination
+
+
+def reload_generator():
+    """Refresh editable descriptions and their consumers before a new generation.
+
+    Loaded core APIs and their kernels are left alone. Restart Blender to test
+    regenerated runtime classes. The source kernel is refreshed with the generator.
+    """
+    invalidate_caches()
+    data = f'api_{bpy.app.version[0]}_{bpy.app.version[1]}'
+    # Dependencies first: consumers import classes and configuration values by name.
+    modules = (
+        f'{data}.kernel.constants', f'{data}.kernel.utils', f'{data}.kernel',
+        f'{data}.config', f'{data}.node_dims', 'context',
+        'headers', 'sourcewriter', 'typealiases', 'node_param', 'node_socket', 'node_call',
+        'utils', 'tree', 'node_argument', 'node_info', 'output',
+        'node_implementation', 'gen_config', 'tree_class', 'publish', 'generate',
+        'compare_versions',
+    )
+    folder = Path(__file__).resolve().parent
+    for suffix in modules:
+        name = __name__ + '.' + suffix
+        source = folder.joinpath(*suffix.split('.'))
+        source = source / '__init__.py' if source.is_dir() else source.with_suffix('.py')
+        # Same-size edits within one second must not reuse timestamp-based bytecode.
+        Path(cache_from_source(str(source))).unlink(missing_ok=True)
+        if name in sys.modules:
+            reload(sys.modules[name])
+        else:
+            import_module(name)
 
 
 def __getattr__(name):

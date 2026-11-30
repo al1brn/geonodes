@@ -96,7 +96,9 @@ Blender 5.3 loads `core_5_3`, Blender 5.4 loads `core_5_4`, and so on.
 Each major/minor release has its own API package; patch releases share that
 package. A missing package raises an error, with no fallback to another version.
 
-Each API includes its own `kernel/`. Version-specific generation descriptions
-and measured node dimensions are stored separately in `generation/api_5_3/`
-(`config.py` and `node_dims.py` for Blender 5.3). To prepare another version,
-copy both its core and generation-data directories; the engine remains shared.
+Each API includes a published `kernel/` copy. Edit the source kernel only in
+`generation/api_5_3/kernel/` (for Blender 5.3), alongside that version's
+`config.py` and `node_dims.py`. Generation copies the kernel unchanged into
+`core_5_3/kernel/`, excluding Python caches. The runtime API remains independent
+of the generator. To prepare another version, copy both the core and its
+`generation/api_*` directory; the engine remains shared.

@@ -1,34 +1,17 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: kernel.colors
+# Source: geonodes.generation.api_5_3.kernel.colors
+# Description: Color parsing and linear/sRGB conversion utilities.
+# Blender: 5.3.x
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Color parsing and linear/sRGB conversion utilities.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : kernel/colors
-----------------------
-- colors utilities
-
-Shared color names and conversions for generation and runtime.
-
-updates
--------
-- creation : 2025/12/12
 """
 
 __author__ = "Alain Bernard"

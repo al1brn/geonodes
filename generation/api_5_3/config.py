@@ -1,3 +1,14 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.generation.api_5_3.config
+# Description: Manual node implementation descriptions and exclusions for Blender 5.3.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
+"""Manual node implementation descriptions and exclusions for Blender 5.3."""
+
 # Options
 
 # Use keyword only * when socket order is changed
@@ -505,6 +516,7 @@ PROPERTIES = {
 # ---------------------------------------------------------------------------
 
 STATIC_IMPLEMENTATION_ONLY = [
+    'GeometryNodeIndexSwitch',
 
     # Manual implementation
 

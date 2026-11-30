@@ -1,6 +1,14 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.body
+# Description: Body, hand, head and hair construction demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 from geonodes import *
 
-from geonodes.demos import common, meshutil, shaders
+from . import common, meshutil, shaders
 
 import bpy
 import math
@@ -707,7 +715,7 @@ def demo_hand(rebuild=False):
 
 def demo_hair(rebuild=False):
 
-    shaders.transparent_shader()
+    shaders.transparent.build()
 
     # ====================================================================================================
     # Capure Scalp from a Mesh

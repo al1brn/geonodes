@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_float_operators
+# Description: Regression tests for float operators.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run with Blender --background --python core_5_3/tests/test_float_operators.py."""
 from pathlib import Path
 import sys

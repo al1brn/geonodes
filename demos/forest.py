@@ -1,198 +1,143 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demo forest
---------------------
-
-ForEach zone
-
-updates
--------
-- creation :   2025/01/12
-
-$ DOC START
-
-[Source Code](../demos/forest.py)
-
-A simple parameterized forest.
-
-
-!!! note
-> Modifiers:
-> - A Tree
-> - Trees Collection
-> - Forest
-> - Forest Demo
-
-``` python
-from geonodes.demos import forest
-
-forest.demo()
-```
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.forest
+# Description: Parameterized trees and forest generation using per-element operations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 from geonodes import *
 
-def demo(rebuild=False):
+def demo(full=False):
+    trunk.build(full=full)
+    foliage.build(full=full)
 
-    Tree._init_package('Forest')
+    a_tree.build(full=full)
+    trees_collection.build(full=full)
+    forest.build(full=full)
 
-    # ====================================================================================================
-    # Shaders
-
-    with ShaderNodes("Trunk"):
-
-        ped = Shader.Principled(base_color=(.097, .036, .008), roughness=.9)
-        ped.out()
+    forest_demo.build(full=full)
 
 
-    with ShaderNodes("Foliage"):
+@shader("Trunk")
+def trunk_material():
+    ped = Shader.Principled(base_color=(.097, .036, .008), roughness=.9)
+    ped.out()
 
-        # Green color
+@shader("Foliage")
+def foliage_material():
+    # Green color
 
-        fac = Texture.Noise(scale=37)
-        fac = fac.map_range(0.3, .7)
-        col0 = Color((0.002, 0.035, 0.015)).mix((0.001, 0.427, 0.015), fac)
+    fac = Texture.Noise(scale=37)
+    fac = fac.map_range(0.3, .7)
+    col0 = Color((0.002, 0.035, 0.015)).mix((0.001, 0.427, 0.015), fac)
 
-        # Brown read color
+    # Brown read color
 
-        fac = Texture.Noise(scale=20)
-        fac = fac.map_range(0.3, .7)
-        col1 = Color((0.209, 0.168, 0.004)).mix((0.264, 0.033, 0.013), fac)
+    fac = Texture.Noise(scale=20)
+    fac = fac.map_range(0.3, .7)
+    col1 = Color((0.209, 0.168, 0.004)).mix((0.264, 0.033, 0.013), fac)
 
-        # Mix green brown
+    # Mix green brown
 
-        fac = Texture.Noise(scale=5)
-        fac = fac.map_range(0.4, .6)
-        col = col0.mix(col1, fac)
+    fac = Texture.Noise(scale=5)
+    fac = fac.map_range(0.4, .6)
+    col = col0.mix(col1, fac)
 
-        ped = Shader.Principled(base_color=col, roughness=.9)
-        ped.out()
+    ped = Shader.Principled(base_color=col, roughness=.9)
+    ped.out()
 
+@group()
+def a_tree():
 
-    # ====================================================================================================
-    # A single tree
+    # ----- Tree parameters
 
-    with GeoNodes("A Tree", is_group=True, rebuild=rebuild):
+    base          = Float(.3, "Base width")
+    height        = Float(7, "Tree Height")
+    width         = Float(.5, "Tree Width")*height
+    trunk         = Float.Factor(.2, "Trunk height", min=0, max=.9)
+    conic         = Float.Factor(.4, "Conic shape", min=-1, max=1)
 
-        # ----- Tree parameters
+    # ----- Seed
 
-        base          = Float(.3, "Base width")
-        height        = Float(7, "Tree Height")
-        width         = Float(.5, "Tree Width")*height
-        trunk         = Float.Factor(.2, "Trunk height", min=0, max=.9)
-        conic         = Float.Factor(.4, "Conic shape", min=-1, max=1)
+    seed = Integer(0, "Seed")
 
-        # ----- Seed
+    with Layout("Trunk"):
+        cone = Mesh.Cone(radius_bottom=base/2, radius_top=base/6, depth=height*.9)
+        cone.faces.material = trunk_material()
+        cone.faces.shade_smooth = True
 
-        seed = Integer(0, "Seed")
+    with Layout("Foliage"):
+        sphere = Mesh.IcoSphere(radius=.5, subdivisions=3)
+        sphere.faces.material = foliage_material()
+        sphere.faces.smooth = True
 
-        with Layout("Trunk"):
-            cone = Mesh.Cone(radius_bottom=base/2, radius_top=base/6, depth=height*.9)
-            cone.faces.material = "Trunk"
-            cone.faces.shade_smooth = True
+        trunk = 1 - trunk
+        h = height*trunk
+        w = nd.position.z.map_range(-.5, .5, width*(1 + conic), width*(1 - conic))
+        sphere.points.position *= (w, w, h)*Vector.Random(.8, 1.2, seed=seed)
+        sphere.points.offset = (0, 0, height - h/2)
 
-        with Layout("Foliage"):
-            sphere = Mesh.IcoSphere(radius=.5, subdivisions=3)
-            sphere.faces.material = "Foliage"
-            sphere.faces.smooth = True
+        cone += sphere
 
-            trunk = 1 - trunk
-            h = height*trunk
-            w = nd.position.z.map_range(-.5, .5, width*(1 + conic), width*(1 - conic))
-            sphere.points.position *= (w, w, h)*Vector.Random(.8, 1.2, seed=seed)
-            sphere.points.offset = (0, 0, height - h/2)
+    cone.out()
 
-            cone += sphere
+@group()
+def trees_collection():
 
-        cone.out()
+    count = Integer(10, "Count")
 
-    # ====================================================================================================
-    # A collection or randomly generated trees
+    seed  = Integer(0, "Seed")
 
-    with GeoNodes("Trees Collection", is_group=True, rebuild=rebuild):
+    grid = Mesh.Line(end_location=(2*count, 0, 0), count=count, mode='End Points')
 
-        count = Integer(10, "Count")
+    for feel in grid.points.for_each(position=nd.position):
 
-        seed  = Integer(0, "Seed")
+        hv = feel.index.hash_value(seed)
 
-        #grid = Mesh.LineEndPoints(end_location=(2*count, 0, 0), count=count)
-        grid = Mesh.Line(end_location=(2*count, 0, 0), count=count, mode='End Points')
+        tree = a_tree(
+            base_width    = Float.Random(.1, .6, id=feel.index, seed=hv + 1),
+            tree_height   = Float.Random( 1, 10, id=feel.index, seed=hv + 2),
+            tree_width    = Float.Random( .2,  .5, id=feel.index, seed=hv + 3),
+            trunk_height  = Float.Random(.1, .3, id=feel.index, seed=hv + 4),
+            conic_shape   = Float.Random( .2,  1, id=feel.index, seed=hv + 5),
+            seed          = hv,
+        )
+        tree.to_instance().out("Geometry")
 
-        #with grid.points.for_each(position=nd.position) as feel:
-        for feel in grid.points.for_each(position=nd.position):
+    feel.generated.out()
 
-            hv = feel.index.hash_value(seed)
+@modifier()
+def forest():
 
-            # TBD 
-            tree = Group("A Tree",
-                
-                #base_width    = Float.Random(.1, .6, id=feel.index, seed=hv + 1),
-                #tree_height   = Float.Random( 1, 10, id=feel.index, seed=hv + 2),
-                #tree_width    = Float.Random( .2,  .5, id=feel.index, seed=hv + 3),
-                #trunk_height  = Float.Random(.1, .3, id=feel.index, seed=hv + 4),
-                #conic_shape   = Float.Random( .2,  1, id=feel.index, seed=hv + 5),
+    surface = Mesh()
+    density = Float(.3, "Density")*Float(1).switch(nd.is_viewport, .1)
+    seed    = Integer(0, "Seed")
 
-                seed          = hv,
-                ).mesh
+    cloud = surface.faces.distribute_points(distance_min=1, density_factor=density, distribute_method="Poisson Disk", seed=seed)
 
-            #feel.generated.geometry = tree.to_instance()
-            tree.to_instance().out("Geometry")
+    trees = trees_collection(count=10, seed=seed + 1)
+    forest = cloud.instance_on_points(
+        instance=trees, pick_instance=True,
+        scale=Float.Random(.5, 1.5, seed=seed + 2),
+        rotation=(0, 0, Float.Random(0, tau, seed=seed + 3)),
+        )
 
-        feel.generated.out()
+    forest.out()
 
-    # ====================================================================================================
-    # A forest
+@modifier()
+def forest_demo():
 
-    with GeoNodes("Forest", rebuild=rebuild):
+    density = Float(1, "Density")
+    seed    = Integer(0, "Seed")
 
-        surface = Mesh()
-        density = Float(.3, "Density")*Float(1).switch(nd.is_viewport, .1)
-        seed    = Integer(0, "Seed")
+    plane = Mesh.Grid(vertices_x=50, vertices_y=50, size_x=100, size_y=100)
+    plane.points.offset = (0, 0, Texture.Noise(scale=.03)*10)
+    plane.faces.smooth = True
 
-        #cloud = surface.faces.distribute_points_poisson(distance_min=1, density_factor=density, seed=seed)
-        cloud = surface.faces.distribute_points(distance_min=1, density_factor=density, distribute_method="Poisson Disk", seed=seed)
+    the_forest = forest(mesh=plane, density=density, seed=seed + 1)
 
-        trees = Group("Trees Collection", count=10, seed=seed + 1)._out
-        forest = cloud.instance_on_points(
-            instance=trees, pick_instance=True,
-            scale=Float.Random(.5, 1.5, seed=seed + 2),
-            rotation=(0, 0, Float.Random(0, tau, seed=seed + 3)),
-            )
+    (plane + the_forest).out()
 
-        forest.out()
-
-    # ====================================================================================================
-    # Demo
-
-    with GeoNodes("Forest Demo", rebuild=rebuild):
-
-        density = Float(1, "Density")
-        seed    = Integer(0, "Seed")
-
-        plane = Mesh.Grid(vertices_x=50, vertices_y=50, size_x=100, size_y=100)
-        plane.points.offset = (0, 0, Texture.Noise(scale=.03)*10)
-        plane.faces.smooth = True
-
-        forest = Group("Forest", mesh=plane, density=density, seed=seed + 1)._out
-
-        (plane + forest).out()
-
-    Tree._display_counter('Forest built')
+Tree._display_counter('Forest built')

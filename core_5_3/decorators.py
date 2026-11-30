@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.decorators
+# Description: Function builders, dependency builds and Package declarations for node trees.
+# Blender: 5.3.x
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Function builders for Geometry Nodes and shader trees.
 
 Decorated functions expose explicit construction and node insertion::
@@ -111,10 +120,16 @@ class _TreeBuilder:
         self.name = name
 
     @property
+    def _effective_prefix(self):
+        prefix = self.options.get("prefix", True)
+        if prefix is False:
+            return ""
+        local_prefix = "" if prefix is True or prefix is None else str(prefix)
+        return ' '.join(value for value in (self._package_prefix, local_prefix) if value)
+
+    @property
     def full_name(self):
-        prefix = self.options.get("prefix")
-        prefix = "" if prefix is None else str(prefix)
-        prefix = ' '.join(value for value in (self._package_prefix, prefix) if value)
+        prefix = self._effective_prefix
         if prefix and self.name.startswith('.'):
             return f".{prefix} {self.name[1:]}"
         return f"{prefix} {self.name}" if prefix else self.name
@@ -160,10 +175,7 @@ class _TreeBuilder:
     def _build_tree(self, rebuild, session):
         options = dict(self.options)
         options['rebuild'] = session['full'] or rebuild is True
-        if self._package_prefix:
-            local_prefix = options.get('prefix')
-            options['prefix'] = ' '.join(value for value in
-                                         (self._package_prefix, str(local_prefix or '')) if value)
+        options['prefix'] = self._effective_prefix
 
         name = self.name
         if options.get('prefix') and name.startswith('.'):
@@ -206,9 +218,18 @@ class _TreeBuilder:
         return self._build(rebuild=True, full=full)
 
     def __call__(self, *args, **kwargs):
-        """Insert a Group node, with the positional/keyword socket API of G."""
+        """Return a material name, or insert a Group node with the socket API of G."""
         if self.tree_class is ShaderNodes and not self.is_group:
-            raise TypeError(f"'{self.full_name}' is a material; use .build() to construct it.")
+            if args or kwargs:
+                raise TypeError(f"'{self.full_name}' is a material and accepts no socket arguments.")
+            if self._build_key in self._building:
+                raise NodeError(f"Circular build dependency for '{self.full_name}'.")
+            session = _TreeBuilder._session
+            if session is not None and session['full']:
+                self._build(rebuild=True)
+            elif bpy.data.materials.get(self.full_name) is None:
+                self._build()
+            return self.full_name
         if Tree.current_tree() is None:
             raise NodeError(f"Calling '{self.full_name}' requires an active tree. Use .build() to construct it.")
         if self._build_key in self._building:
@@ -227,9 +248,10 @@ def _tree_decorator(tree_class, name, is_group, options, is_tool=False):
     return decorate
 
 
-def group(name=None, **options):
+def group(name=None, *, prefix=True, **options):
     """Declare a Geometry Nodes group with .build() and a callable socket interface.
 
+    prefix=False omits the package prefix (default: True).
     Options are forwarded to GeoNodes, with is_group=True. If omitted, the
     tree name is derived from the function name: my_group becomes My Group,
     and _my_group becomes .My Group. Explicit names are kept unchanged.
@@ -237,31 +259,37 @@ def group(name=None, **options):
     a skipped build returns None. Function parameters become symbolic input
     sockets during construction; calls inside a tree supply their actual values.
     """
+    options['prefix'] = prefix
     return _tree_decorator(GeoNodes, name, True, options)
 
 
-def modifier(name=None, **options):
+def modifier(name=None, *, prefix=True, **options):
     """Declare a Geometry Nodes modifier, with GeoNodes options and is_group=False."""
+    options['prefix'] = prefix
     return _tree_decorator(GeoNodes, name, False, options)
 
 
-def tool(name=None, **options):
+def tool(name=None, *, prefix=True, **options):
     """Declare a Geometry Nodes tool, forwarding options to GeoNodes.Tool."""
+    options['prefix'] = prefix
     return _tree_decorator(GeoNodes, name, False, options, is_tool=True)
 
 
-def shader_group(name=None, **options):
+def shader_group(name=None, *, prefix=True, **options):
     """Declare a shader group, with ShaderNodes options and is_group=True."""
+    options['prefix'] = prefix
     return _tree_decorator(ShaderNodes, name, True, options)
 
 
-def shader(name=None, *, target='ALL', **options):
+def shader(name=None, *, target='ALL', prefix=True, **options):
     """Declare a material, with ShaderNodes options and is_group=False.
 
     target selects the default Material Output target: ALL, EEVEE or CYCLES.
+    prefix=False omits the package prefix (default: True).
+    Calling the builder creates the material if missing and returns its full name.
     Rebuilding a material replaces its node tree.
     """
-    return _tree_decorator(ShaderNodes, name, False, dict(options, target=target))
+    return _tree_decorator(ShaderNodes, name, False, dict(options, target=target, prefix=prefix))
 
 
 class Package:
@@ -362,12 +390,7 @@ class Package:
     def _register(self, decorator):
         def register(function):
             builder = decorator(function)
-            if self.prefix:
-                local_prefix = builder.options.get("prefix")
-                local_prefix = "" if local_prefix is None else str(local_prefix)
-                builder.options["prefix"] = (
-                    f"{self.prefix} {local_prefix}" if local_prefix else self.prefix
-                )
+            builder._package_prefix = self.prefix
             self._builders.append(builder)
             self._members[snake_case(builder.name)] = builder
             return builder

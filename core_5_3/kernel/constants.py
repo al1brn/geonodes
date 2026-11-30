@@ -1,17 +1,15 @@
-""" Kernel constants
+# ==================================================================================================
+# geonodes
+# Module: kernel.constants
+# Source: geonodes.generation.api_5_3.kernel.constants
+# Description: Socket type mappings, class families and naming aliases for Blender 5.3.
+# Blender: 5.3.x
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025, Alain Bernard
+# ==================================================================================================
 
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : kernel/constants
--------------------------
-- constants common to generation and api
-
-updates
--------
-- creation : 2026/11/14
-"""
+"""Socket type mappings, class families and naming aliases for Blender 5.3."""
 
 __author__ = "Alain Bernard"
 __email__  = "lesideesfroides@gmail.com"

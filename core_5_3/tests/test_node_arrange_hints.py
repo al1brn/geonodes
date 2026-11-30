@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_node_arrange_hints
+# Description: Regression tests for node arrange hints.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run with Blender --background --python core_5_3/tests/test_node_arrange_hints.py."""
 from pathlib import Path
 import sys

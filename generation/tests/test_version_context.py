@@ -32,13 +32,13 @@ class VersionContextTest(unittest.TestCase):
         core = self.root / f'core_5_{minor}'
         core.mkdir()
         (core / '__init__.py').write_text('raise AssertionError("Core API initialized")\n')
-        shutil.copytree(ROOT / 'core_5_3/kernel', core / 'kernel',
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-        with (core / 'kernel/constants.py').open('a') as stream:
-            stream.write(f'\nCLASS_NAMES["TEST_ORIGIN"] = "kernel_5_{minor}"\n')
         data = self.root / 'generation' / f'api_5_{minor}'
         data.mkdir()
         (data / '__init__.py').write_text('')
+        shutil.copytree(ROOT / 'generation/api_5_3/kernel', data / 'kernel',
+                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+        with (data / 'kernel/constants.py').open('a') as stream:
+            stream.write(f'\nCLASS_NAMES["TEST_ORIGIN"] = "kernel_5_{minor}"\n')
         config = (ROOT / 'generation/api_5_3/config.py').read_text()
         (data / 'config.py').write_text(config + f'\nTEST_ORIGIN = "config_5_{minor}"\n')
         (data / 'node_dims.py').write_text(f'NODE_DIMS = {{"origin": {minor}}}\n')
@@ -53,6 +53,13 @@ class VersionContextTest(unittest.TestCase):
         self.assertEqual(context.config.TEST_ORIGIN, 'config_5_3')
         self.assertEqual(context.node_dims.NODE_DIMS['origin'], 3)
         self.assertNotIn('_version_context_fixture.core_5_3', sys.modules)
+
+    def test_generator_does_not_need_a_destination_api(self):
+        self.prepare(3)
+        shutil.rmtree(self.root / 'core_5_3')
+        context = self.load()
+        self.assertEqual(context.CLASS_NAMES['TEST_ORIGIN'], 'kernel_5_3')
+        self.assertTrue(context.kernel.__name__.endswith('.api_5_3.kernel'))
 
     def test_versioned_tables_are_independent(self):
         self.prepare(3)
@@ -73,8 +80,8 @@ class VersionContextTest(unittest.TestCase):
 
     def test_missing_kernel_is_explicit(self):
         self.prepare(3)
-        shutil.rmtree(self.root / 'core_5_3/kernel')
-        with self.assertRaisesRegex(FileNotFoundError, 'Kernel package not found'):
+        shutil.rmtree(self.root / 'generation/api_5_3/kernel')
+        with self.assertRaisesRegex(ModuleNotFoundError, 'kernel'):
             self.load()
 
 

@@ -44,9 +44,25 @@ __blender_version__ = "4.3.0"
 
 from ..common import utils as utils
 from .node import Node
+from ..common.sockettype import SocketType
 class Integer(Socket):
 
     SOCKET_TYPE = 'INT'
+
+    def index_switch(self, *values):
+        """Select a value using this integer as the index.
+
+        The first value determines the output socket type.
+        """
+        if not values:
+            raise ValueError("index_switch requires at least one value.")
+        data_type = SocketType.get_data_type_for_node(
+            values[0], 'GeometryNodeIndexSwitch', float_int=False)
+        node = Node(
+            'Index Switch', *values,
+            named_sockets={'Index': self}, data_type=data_type)
+        return node._out
+
 
     def __init__(self,
         value = None,

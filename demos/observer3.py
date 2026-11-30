@@ -1,45 +1,10 @@
-"""One-level pose bundles for Observer.
-
-The observer_bundle contains eight pose bundles and a Walk clock bundle.
-Each child contains only attributes, never another bundle. Appearance and mesh construction remain
-Observer modifier settings; animation helpers resolve expressions and presets
-into the explicit pose values below.
-
-Angles are radians, positions are in meters at final character size.
-The character faces +Y, with +Z up; its anatomical left side is -X.
-Root transforms affect the entire character; body transforms
-move the upper assembly independently of the feet. Arm locations are shoulder
-anchors. Foot locations are in character space before the root transform.
-Hand twist and finger angles retain the old Hand group's conventions.
-Eyelid tilt is a direct rotation about Y, replacing the angryness control.
-
-Call demo() to build the Observer modifier and its construction groups.
-ObserverBundles reads pose values from the input geometry. The generated mesh
-retains the resolved pose bundle. A modifier placed before Observer can edit
-its pose using ObserverBundles, then update() and output its geometry.
-Only resolution and appearance remain exposed on Observer. Walk cycles and
-hand presets are intentionally left to animation helpers.
-
-build_animation() also builds Obs Anim Walk. Time is in seconds and Speed in
-meters per second (one Blender unit is treated as one meter). Pace (0..1)
-controls a smooth walking-to-running profile. Step Length is the distance per
-complete cycle; cadence is Speed / Step Length. Every gait closure takes Phase,
-Step Length and Step Height. Custom closures retain their captured style settings.
-Manual phase and distance use current inputs for all elapsed time. Simulation
-integrates time, phase, distance and displacement per frame, starting at Time.
-Each part's influence is Factor multiplied by its own factor.
-The Walk clock is never blended; its sinusoids use the derived cycle phase.
-Read the shared clock in a later modifier with:
-
-    bundles = ObserverBundles(geometry)
-    walk = bundles["Walk"]
-    arm = bundles["Right Arm"]
-    arm["Forward"] = Float(0.8) + walk["Right Amplitude"] * 0.1
-    bundles.update()
-
-Mesh construction adapted from demos/observer.py, copyright (c) 2025 Alain
-Bernard, under the GNU General Public License version 3, as in this project.
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.observer3
+# Description: Observer pose bundles, geometry and animation helpers.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
 
 from copy import deepcopy
 import math

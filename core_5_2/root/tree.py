@@ -59,6 +59,7 @@ from time import perf_counter
 
 from ..common.scripterror import NodeError
 from ..common.buildprogress import BuildProgress
+from ..common.logging_utils import bold
 from ..kernel.colors import SysColor
 from ..common import treearrange as treearrange
 from .. import constants
@@ -774,7 +775,7 @@ class Tree:
 
         # Stats
         if self._btree.bl_idname == 'ShaderNodeTree' and self._material is not None:
-            name = f"Material '{self._material.name}'"
+            name = f"Material '{bold(self._material.name)}'"
         else:
             if self._btree.bl_idname == 'ShaderNodeTree':
                 kind = 'Shader Group'
@@ -783,7 +784,7 @@ class Tree:
                         'Group' if self._is_group else 'Modifier')
             else:
                 kind = 'Tree'
-            name = f"{kind} '{self._btree.name}'"
+            name = f"{kind} '{bold(self._btree.name)}'"
         
         elapsed = perf_counter() - self._build_started
         summary = (f"{name} built: {self._str_stats}, warnings: {warnings}, "

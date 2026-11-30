@@ -1,3 +1,14 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3
+# Description: Public exports and environment registries for the Blender 5.3 API.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
+"""Public exports and environment registries for the Blender 5.3 API."""
+
 import numpy as np
 
 pi     = np.pi

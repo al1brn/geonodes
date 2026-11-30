@@ -1,48 +1,19 @@
-from ..environment import EnvironmentType
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root.socket
+# Description: Socket roots, socket caching and shared socket operations.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Socket roots, socket caching and shared socket operations.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : socket_class
----------------------
-- Socket
-
-This class is the base class for all data socket actually used in ***geonodes***.
-
-The primary purpose of a socket is to maintain a reference to the output socket of
-a node.
-
-It implements fundamental mechanisms such as:
-- caching nodes
-- jump
-- access to node
-- node label and color
-- access to interface tree for input socket
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
 """
+
+from ..environment import EnvironmentType
 
 __author__ = "Alain Bernard"
 __email__  = "lesideesfroides@gmail.com"
@@ -1530,12 +1501,13 @@ class Socket(NodeCache, metaclass=EnvironmentType):
         include     : list =  None,
         exclude     : list  = [],
         panel       : str = "",
+        reuse       : bool = True,
         ):
         """ Link input sockets of the node
 
         Allow to chain input sockets linking.
         """
-        self.node.link_inputs(from_node, from_panel=from_panel, include=include, exclude=exclude, panel=panel)
+        self.node.link_inputs(from_node, from_panel=from_panel, include=include, exclude=exclude, panel=panel, reuse=reuse)
         return self
     
     def link_panel(self, panel: str, from_node : Node = None):
@@ -1920,41 +1892,6 @@ class Socket(NodeCache, metaclass=EnvironmentType):
     # Method version
     # ----------------------------------------------------------------------------------------------------
 
-    def index_switch(self, *values, index = None, default_index: int = 0):
-        """ > Node <&Node Index Switch>
-
-        ``` python
-        with GeoNodes("index_switch demo") as tree:
-
-            # Create some geometries
-            geo    = Geometry()
-            cube   = Mesh.Cube()
-            sphere = Mesh.IcoSphere()
-            cone   = Mesh.Cone()
-
-            # Pick in this list
-            pick_geo = geo.index_switch(cube, sphere, cone, index=tree.new_input("Geometry index", default_value=2))
-
-            # Plug the result to the output
-            pick_geo.out()
-        ```
-
-        Parameters
-        ----------
-        *values : Any
-            List of Sockets to select into
-
-        index : Integer, optional
-            socket 'Index' (Index)
-
-        default_index : int, default=0
-            default idex
-
-        Returns
-        -------
-        Socket
-        """
-        return self.IndexSwitch(self, *values, index=index, default_index=default_index)
     
     # ====================================================================================================
     # Switch

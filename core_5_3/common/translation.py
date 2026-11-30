@@ -1,3 +1,13 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.common.translation
+# Description: Translation dictionaries for node terms and their Python names.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
+"""Translation dictionaries for node terms and their Python names."""
 
 LANGUAGE    = 'eng'
 VERBOSE     = False

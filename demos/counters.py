@@ -1,129 +1,47 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demo counters
-----------------------
-
-Digital and analogic counters
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
-
-The elementay digit can be either digital or analogic.
-
-A digital figure is made of 7 elementary segments with a different material
-depending on its state : ON or OFF.
-
-A digital clock is built with 4 digits.
-
-A analog figure is built from font. The value displayed is the floor part
-of the value passed to the modifier. The figure is then slightly moved
-to simulatue wheel rotation.
-
-A counter is made of a variable number of analog figure.
-
-To be complete, a analogic clock is provided with its default shaders
-
-
-!!! note
-
-> Modifiers:
-> - Digit
-> - Digital Clock
-> - Digital Counter
-> - Figure
-> - Wheels Counter
-> - Clock
-
-``` python
-from geonodes.demos import counters
-
-counters.demo()
-```
-"""
-
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.counters
+# Description: Digital counters, mechanical counters and clock demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on 2024/08/02
-
-@author: alain
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demos/counters
------------------------
-Generates modifiers for counters: digital counter and wheels counter
-
-Geometry Nodes
---------------
-    -
-
-updates
--------
-- creation : 2024/08/24
-- update   : 2024/09/04
-- update   : 2025/01/23 # Analogic Clock
-"""
-
 from geonodes import *
-from . import curveutil
+from .curveutil import Bezier
+from .objects import rounded_box
 
-def demo(rebuild=False):
+def demo(full=False):
+    Counters.build(full=full)
 
-    curveutil.demo()
-
-    Tree._init_package('Counters')
+class Counters(Package):
 
     # ====================================================================================================
     # Shaders for digits
+    # ====================================================================================================
 
-    with ShaderNodes("LCD On"):
+    @shader(name="LCD On")
+    def lcd_on():
         ped = Shader.Principled(
             base_color = nd.attribute("Color").color,
             roughness  = .3,
             metallic   = .2,
         )
-
         ped.out()
 
-    with ShaderNodes("LCD Off"):
+    @shader(name="LCD Off")
+    def lcd_off():
         ped = Shader.Principled(
             base_color = (.1, .1, .1),
             roughness  = .3,
             metallic   = .2,
         )
-
         ped.out()
 
-    # ====================================================================================================
-    # Shaders for figures
-
-    with ShaderNodes("Wheel Figure"):
-
+    @shader()
+    def wheel_figure():
         wheel_index = nd.attribute("Wheel").factor
         black = Color((.05, .05, .05))
         red   = Color((.95, .05, .05))
@@ -138,139 +56,34 @@ def demo(rebuild=False):
 
         ped.out()
 
-    with ShaderNodes("Wheel Background"):
-
+    @shader()
+    def wheel_background():
         ped = Shader.Principled(
             base_color = (.95, .95, .95),
             roughness  = .3,
             metallic   = .2,
         )
-
         ped.out()
 
-    with ShaderNodes("Box"):
-
+    @shader()
+    def box():
         ped = Shader.Principled(
             base_color = nd.attribute("Box Color").color,
             roughness  = .1,
             metallic   = .95,
         )
-
         ped.out()
-
-    # ===========================================================================
-    # A rounded box
-    # ===========================================================================
-
-    with GeoNodes("Rounded Box", rebuild=rebuild):
-
-        size   = Vector(1, "Size", min=0.1)
-        hrad   = Vector(.1, "H Radius", min=0)
-        vrad   = Vector(.1, "V Radius", min=0)
-        resol  = Integer(12, "Resolution", 2, 128)
-        col    = Color(1, "Color")
-        mat    = Material("Box", "Material")
-        smooth = Boolean(True, "Smooth")
-
-        with Panel("Open"):
-            use_open    = Boolean(True,  "Open")
-            margin      = Float(0.1,     "Margin")
-            depth       = Float(0.1,     "Depth")
-            int_col     = Color(0, "Color")
-            int_mat     = Material("Box", "Material")
-
-        with Layout("Prepare"):
-
-            size_x, size_y, size_z = size.scale(.5).xyz
-            vrad = gnmath.min(vrad, gnmath.min(size_z, gnmath.min(size_x, size_y)))
-
-            resol = gnmath.max(resol, 2)
-            total = resol*4
-
-            with Layout("Starting Rectangle"):
-                w = 2*(size_x - vrad)
-                h = 2*(size_y - vrad)
-                base = Group("Rounded Rectangle",
-                    size_x      = w,
-                    size_y      = h,
-                    radius      = hrad,
-                    use_radius  = True,
-                    resolution  = resol,
-                    geometry    = 'Mesh',
-                    fill_mesh   = True)._out
-
-                base = Mesh(base)
-                base.offset = (0, 0, -size_z)
-
-            with Layout("Bottom looping"):
-
-                for rep in repeat(resol - 1, base=base, selection=True):
-
-                    ag = (rep.iteration + 1)/(resol-1)*(pi/2)
-                    dh = gnmath.sin(ag)*vrad
-                    dz = (1 - gnmath.cos(ag))*vrad
-
-                    rep.base = Mesh(rep.base).edges(rep.selection).extrude((0, 0, dz))
-                    top = rep.base.top
-
-                    ring = Group("Rounded Rectangle",
-                        size_x      = w + dh*2,
-                        size_y      = h + dh*2,
-                        radius      = hrad,
-                        use_radius  = True,
-                        resolution  = resol,
-                        geometry    = 'Mesh',
-                        fill_mesh   = False)._out
-
-                    ring = Mesh(ring)
-                    ring.offset = (0, 0, -size_z + dz)
-
-                    rep.base(top).position = ring.points.sample_index(nd.position, nd.index - total*(rep.iteration + 1))
-
-                    rep.selection = top
-
-            bot_mesh = Mesh(rep.base)
-
-            with Layout("Vertical Mirror"):
-
-                top_mesh = Mesh(bot_mesh)
-                top_mesh.transform(rotation=(0, pi, 0))
-
-                bot_mesh.edges(rep.selection).extrude((0, 0, 2*(size_z - vrad)))
-
-                box = Mesh(bot_mesh + top_mesh)
-                box.merge_by_distance()
-
-            with Layout("Finalize"):
-                box.faces.shade_smooth = Boolean(True, "Smooth")
-                box.faces.Box_Color = col
-                box.faces.material = mat
-
-            with Layout("Interior"):
-
-                int_size = size - (margin, 0, margin)
-
-                int_box = Mesh.Cube(size = int_size)
-                int_box = int_box.transform(translation=(0, -2*size_y + depth, 0))
-                int_box.faces.Box_Color = int_col
-                int_box.faces.material = int_mat
-
-                open_box = Mesh(box).difference(int_box)
-                open_box.transform(translation=(0, size_y - depth, 0))
-
-                box = box.switch(use_open, open_box)
-
-
-            box.out("Mesh")
-
 
     # ====================================================================================================
     # A digital digit : each light item is a face
     # ====================================================================================================
 
-    with GeoNodes("G Digit", rebuild=rebuild):
+    @modifier(name="G Digit")
+    def g_digit():
+        """ ## Elementary LCD Digit
+        """
 
-        size  = Float(1, "Size", 0)
+        size = Float(1, "Size", 0)
 
         with Panel("Appearance"):
             on_mat     = Material("LCD On", "On")
@@ -391,7 +204,10 @@ def demo(rebuild=False):
     # A digital counter
     # ====================================================================================================
 
-    with GeoNodes("Counter Digital", rebuild=rebuild):
+    @modifier()
+    def counter_digital():
+        """ ## A digital counter
+        """
 
         value    = Integer(12, "Value", tip="Value to display")
         digits   = Integer(3, "Digits", 1, 10, tip="Number of digits")
@@ -420,12 +236,12 @@ def demo(rebuild=False):
             res_value = (rep.value - digit_value)/10
             rep.value = res_value
 
-            digit_node = Group("G Digit", {
-                "Value" : digit_value,
-                "Size"  : size,
-                "Display 0" : leading_0 | rep.iteration.equal(0) | res_value.not_equal(0),
-                "Minus Sign" : False,
-            })
+            digit_node = Counters.g_digit(
+                value = digit_value,
+                size = size,
+                display_0 = leading_0 | rep.iteration.equal(0) | res_value.not_equal(0),
+                minus_sign = False,
+            )
             digit_node.link_inputs('TREE', "Appearance", panel="Appearance")
 
             rep.mesh += digit_node.digit
@@ -438,11 +254,11 @@ def demo(rebuild=False):
 
             signed_mesh = Mesh(mesh).transform(translation=(size_factor*size, 0, 0))
 
-            digit = Group("G Digit", {
-                "Size"       : size,
-                "Minus Sign" : True,
-                "Positive"   : sign > 0,
-            }).digit
+            digit = Counters.g_digit(
+                size       = size,
+                minus_sign = True,
+                positive   = sign > 0,
+            ).digit
             digit.node.link_inputs('TREE', "Appearance", panel="Appearance")
             signed_mesh = signed_mesh + digit
 
@@ -459,7 +275,10 @@ def demo(rebuild=False):
     # A digital clock
     # ====================================================================================================
 
-    with GeoNodes("Clock Digital", rebuild=rebuild):
+    @modifier()
+    def clock_digital():
+        """ ## A digital clock
+        """
 
         minutes = Integer(132, "Minutes", tip="Time in minutes")
         size    = Float(1, "Size", 0)
@@ -476,28 +295,28 @@ def demo(rebuild=False):
             hours = (minutes - mins)/60
 
         with Layout("Minutes"):
-            m_mesh = Group("Counter Digital", {
-                "Value"            : mins,
-                "Digits"           : 2,
-                "Leading 0"        : True,
-                "Minus Sign"       : False,
-                "Merge with Input" : False,
-                "Y Offset"         : 0,
-            })._out
+            m_mesh = Counters.counter_digital(
+                value            = mins,
+                digits           = 2,
+                leading_0        = True,
+                minus_sign       = False,
+                merge_with_input = False,
+                y_offset         = 0,
+            )
 
             m_mesh.node.link_inputs(None, "Appearance", panel="Appearance")
             m_mesh = m_mesh.transform(translation=(.8*size, 0, 0))
 
         with Layout("Hours"):
 
-            h_mesh = Group("Counter Digital", {
-                "Value"            : hours,
-                "Digits"           : 2,
-                "Leading 0"        : False,
-                "Minus Sign"       : False,
-                "Merge with Input" : False,
-                "Y Offset"         : 0,
-            })._out
+            h_mesh = Counters.counter_digital(
+                value            = hours,
+                digits           = 2,
+                leading_0        = False,
+                minus_sign       = False,
+                merge_with_input = False,
+                y_offset         = 0,
+            )
 
             h_mesh.node.link_inputs(None, "Appearance", panel="Appearance")
             h_mesh = h_mesh.transform(translation=(-2.2*size, 0, 0))
@@ -509,7 +328,7 @@ def demo(rebuild=False):
 
             side = size*.15
             z    = size*.25
-            square = Mesh.Grid(size_x=side, size_y=side, vertices_x=2, vertices_y=2).transform(rotation=(halfpi, 0, 0))
+            square = Mesh.Grid(size_x=side, size_y=side, vertices_x=2, vertices_y=2).transform(rotation=(pi/2, 0, 0))
             square0 = Mesh(square).transform(translation=(0, 0, -z))
             square1 = square.transform(translation=(0, 0, z))
             squares = square0 + square1
@@ -534,7 +353,7 @@ def demo(rebuild=False):
             box_size = (x + delta*3.0, z*0.9, z + delta*2.0)
 
             margin = 0.9*delta
-            box = Group("Rounded Box",
+            box = rounded_box(
                         size        = box_size, 
                         h_radius    = 0.1, 
                         v_radius    = 0.1, 
@@ -544,7 +363,7 @@ def demo(rebuild=False):
                         depth       = 0.5*delta,
                         color       = box_color,
                         material    = box_mat,
-                        )._out
+                        )
             clock = Mesh(clock).transform(translation=(0, -0.1*margin, 0))
 
             clock += box.switch_false(with_box)
@@ -556,7 +375,10 @@ def demo(rebuild=False):
     # A Figure
     # ====================================================================================================
 
-    with GeoNodes("G Figure", rebuild=rebuild):
+    @modifier(name="G Figure")
+    def g_figure():
+        """ ## Analogic single figure
+        """
 
         figure     = Float(8, "Figure", 0, tip="Figure with frac part")
         continuous = Boolean(False, "Continuous", tip="Move continuously between the figure and the next one using fract part")
@@ -598,14 +420,17 @@ def demo(rebuild=False):
         back = back.transform(translation=(0, 0, size*(-.05)))
 
         figure.switch(with_back,back + figure)
-        figure.transform(rotation=(halfpi, 0, 0))
+        figure.transform(rotation=(pi/2, 0, 0))
 
         figure.out()
 
     # ====================================================================================================
     # Wheels counter
 
-    with GeoNodes("Counter Wheels", rebuild=rebuild):
+    @modifier()
+    def counter_wheels():
+        """ ## Simulate a counter made of wheels.
+        """
 
         value      = Float(123, "Value", 0, tip="Counter value")
         count      = Integer(3, "Number of Wheels", 1, 10)
@@ -631,17 +456,17 @@ def demo(rebuild=False):
             rep.wheels.transform(translation=(size, 0, 0))
 
             fig = rep.value % 10
-            new_figure = Group("G Figure", {
-                "Figure"              : fig,
-                "Continuous"          : rep.iteration.equal(0),
+            new_figure = Counters.g_figure(
+                figure              = fig,
+                continuous          = rep.iteration.equal(0),
 
-                "Font"                : fig_font,
-                "Size"                : size,
-                "Font Size"           : fig_size,
-                "Figure material"     : fig_mat,
-                "With Background"     : with_back,
-                "Background material" : back_mat,
-            }).mesh
+                font                = fig_font,
+                size                = size,
+                font_size           = fig_size,
+                figure_material     = fig_mat,
+                with_background     = with_back,
+                background_material = back_mat,
+            )
 
             new_figure.faces.Wheel = rep.iteration
 
@@ -669,7 +494,7 @@ def demo(rebuild=False):
             wsize = bbox.max - bbox.min
             size = wsize + (margin, depth, margin)
 
-            ext_box = Group("Rounded Box", size=size, h_radius=.1, v_radius=.1, resolution=8, material=box_mat)._out
+            ext_box = rounded_box(size=size, h_radius=.1, v_radius=.1, resolution=8, material=box_mat)
             ext_box.faces.Color = box_color
 
             int_box = Mesh.Cube(size = wsize + (-.1, depth, -.1))
@@ -689,68 +514,55 @@ def demo(rebuild=False):
     # Analogic clock materials
     # ====================================================================================================
 
-    with ShaderNodes("Clock Background"):
-
+    @shader()
+    def clock_background():
         ped = Shader.Principled(
             base_color = (1, 1, 1),
             roughness = .3,
             metallic = 0.,
         )
-
         ped.out()
 
-    with ShaderNodes("Clock Needles"):
-
+    @shader()
+    def clock_needle():
         ped = Shader.Metallic(
             base_color = (0.1, 0.05, 0.05),
             roughness = 0.1,
         )
-
         ped.out()
 
-    with ShaderNodes("Clock Seconds"):
-
+    @shader()
+    def clock_seconds():
         ped = Shader.Principled(
             base_color = (1, 0, 0),
             roughness = 0.1,
         )
-
         ped.out()
 
-    with ShaderNodes("Clock Seconds"):
-
-        ped = Shader.Principled(
-            base_color = (1, 0, 0),
-            roughness = 0.1,
-        )
-
-        ped.out()
-
-
-    with ShaderNodes("Clock Marks"):
-
+    @shader()
+    def clock_marks():
         ped = Shader.Metallic(
             base_color = (0.1, 0.05, 0.05),
             roughness = 0.1,
         )
-
         ped.out()
 
-
-    with ShaderNodes("Clock Outer"):
-
+    @shader()
+    def clock_outer():
         ped = Shader.Principled(
             base_color = nd.attribute("Color").color,
             roughness = 0.1,
         )
-
         ped.out()
 
     # ====================================================================================================
     # Analogic clock
     # ====================================================================================================
 
-    with GeoNodes("Clock Needles", rebuild=rebuild):
+    @modifier()
+    def clock_needles():
+        """ ## A analogic clock with needles
+        """
 
         t          = Float(438, "Time", tip="Time in seconds")
 
@@ -764,7 +576,7 @@ def demo(rebuild=False):
 
         back_mat   = Material("Clock Background", "Background")
         marks_mat  = Material("Clock Marks", "Marks")
-        needle_mat = Material("Clock Needles", "Needles")
+        needle_mat = Material("Clock Needle", "Needles")
         sec_mat    = Material("Clock Seconds", "Seconds Needle")
         torus_mat  = Material("Clock Outer", "Outer")
 
@@ -933,5 +745,3 @@ def demo(rebuild=False):
             clock.transform(scale=radius, rotation=Rotation((pi/2, 0, 0)))
 
         clock.out()
-
-    Tree._display_counter('Counters built')

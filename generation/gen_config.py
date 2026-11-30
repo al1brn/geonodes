@@ -18,6 +18,7 @@ from .context import DEPRECATED_NODES
 from .node_info import NodeInfo
 from .tree import Tree
 from . import target_core
+from .headers import module_header
 
 ALL = ['blender_version',
        # Hard coded
@@ -623,10 +624,12 @@ def write_file(path=None):
 
     with open(path / fname, 'w') as f:
         
-        f.write(f"# GeoNodes configuration\n")
-        f.write(f"# Blender {bpy.app.version}\n")
-        f.write(f"# Generated {time_stamp}\n\n")
-        f.write("\n")
+        f.write(module_header(
+            f'geonodes.{path.name}.{fname[:-3]}',
+            'Generated Blender node and socket configuration snapshot.',
+            blender=bpy.app.version_string, generated_by='geonodes.generation.gen_config',
+            generated_at=time_stamp,
+        ))
         f.write(f"blender_version = {bpy.app.version}\n\n")
         
         f.write(f"__all__ = {ALL}\n\n")

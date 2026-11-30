@@ -1,26 +1,47 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.gears
+# Description: Gear construction and mesh-shaping demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 from geonodes import *
 
+GEAR_SIGNATURE = {
+    "Position"      : 'Vector',
+    "Radius"        : 'Float',
+    "Reverse"       : 'Boolean',
+    "Tooth"         : 'Float',
+    "Rotation"      : 'Float',
+    "Height"        : 'Float',
+    "Tooth width"   : 'Float',
+    "Rounded Inner" : 'Float',
+    "Rounded Outer" : 'Float',
+    "Tooth Arc"     : 'Float',
+    "Thickness"     : 'Float',
+}
 
-def stretch(geo, delta, selection=True):
-    with Layout("Stretch"):
-        x, y, _ = nd.position.normalize().xyz
-        geo(selection).offset = x*delta, y*delta, 0.0
-        return geo
 
-def demo(rebuild=False):
+def demo(full=False):
+    Gears.build(full=full)
 
-    Tree._init_package('Gears')
+class Gears(Package):
 
-    # ====================================================================================================
-    # Thicken a flat shape
-    # ====================================================================================================
+    @staticmethod
+    def stretch(geo, delta, selection=True):
+        with Layout("Stretch"):
+            x, y, _ = nd.position.normalize().xyz
+            geo(selection).offset = x*delta, y*delta, 0.0
+            return geo
 
-    with GeoNodes("Thicken Flat XY", rebuild=rebuild):
+    @modifier()
+    def thicken_flat_xy():
 
         mesh = Mesh()
         thickness = Float.Distance(0.4, "Thickness", 0.0)
 
-        with Layout("Copy to Cyldinder"):
+        with Layout("Copy to Cylinder"):
 
             n = mesh.points.count
             cyl = Mesh.Cylinder(vertices=n, radius=1.0, depth=thickness, side_segments=1)
@@ -33,14 +54,8 @@ def demo(rebuild=False):
 
         cyl.out()
 
-    # ====================================================================================================
-    # Hole in surface
-    # Cylinder boolean with a Mesh
-    # Depth 
-    # ====================================================================================================
-
-    with GeoNodes("Dig Mesh", rebuild=rebuild):
-
+    @modifier()
+    def dig_mesh():
         mesh = Mesh()
         keep = Mesh(mesh)
 
@@ -83,7 +98,7 @@ def demo(rebuild=False):
             cyl.out()
 
             cube = Mesh.Cube(size = (radius/(ncuts + 5), 2*radius + 1, 2. + depth))
-            ag = pi/ncuts
+            ag = pi/ncuts.max(1)
             for rep in repeat(ncuts, cyl=cyl):
 
                 cut = Mesh(cube).transform(rotation=(0, 0, ag*rep.iteration))
@@ -142,26 +157,8 @@ def demo(rebuild=False):
 
         mesh.out()
 
-    # ====================================================================================================
-    # Gear
-    # ====================================================================================================
-
-    GEAR_SIGNATURE = {
-        "Position"      : 'Vector',
-        "Radius"        : 'Float',
-        "Reverse"       : 'Boolean',
-        "Tooth"         : 'Float',
-        "Rotation"      : 'Float',
-        "Height"        : 'Float',
-        "Tooth width"   : 'Float',
-        "Rounded Inner" : 'Float',
-        "Rounded Outer" : 'Float',
-        "Tooth Arc"     : 'Float',
-        "Thickness"     : 'Float',
-    }
-
-    with GeoNodes("Gear", rebuild=rebuild):
-
+    @modifier()
+    def gear():
         simplified = Boolean(False, "Simplified")
         with Layout("From Gear"):
             use_other = Boolean(False, "Couple with Gear")
@@ -177,7 +174,6 @@ def demo(rebuild=False):
 
         with Panel("Shape"):
             radius = Float.Distance(1.0, "Radius")
-            #aaa
             count = Integer(16, "Count", 4)
             height = Float.Distance(0.2, "Height")
             width_fac = Float.Factor(0.25, "Tooth Width", 0.0, 1.0)
@@ -188,7 +184,7 @@ def demo(rebuild=False):
             gear_pos = Vector(0, "Position")
             thickness = Float(0.3, "Thickness", 0.3)
             mat = Material(None, "Material")
-            use_smoooth = Boolean(False, "Shade Smooth")
+            use_smooth = Boolean(False, "Shade Smooth")
 
         with Panel("Bevel"):
             use_bevel = Boolean(True, "Bevel")
@@ -246,8 +242,8 @@ def demo(rebuild=False):
             sel_inner = (sel_inner0 | sel_inner1)._lc("Inner")
             sel_outer = (sel_outer0 | sel_outer1)._lc("Outer")
 
-            gear = stretch(gear, -h2, sel_inner)
-            gear = stretch(gear, h2, sel_outer)
+            gear = Gears.stretch(gear, -h2, sel_inner)
+            gear = Gears.stretch(gear, h2, sel_outer)
 
         with Layout("Segments"):
 
@@ -291,7 +287,7 @@ def demo(rebuild=False):
             simplified &= nd.is_viewport
             circ.switch(simplified, Mesh.Circle(radius=radius))
 
-            gear = G().thicken_flat_xy(circ, thickness=thickness).link_inputs()
+            gear = Gears.thicken_flat_xy(circ, thickness=thickness).link_inputs()
 
         with Layout("Bevel"):
             beveled = Mesh(gear)
@@ -310,7 +306,7 @@ def demo(rebuild=False):
             gear.switch(use_bevel & simplified.bnot(), beveled)
 
         with Layout("Dig"):
-            digged = G().dig_mesh(gear).link_inputs(from_panel="Object > Shape")
+            digged = Gears.dig_mesh(gear).link_inputs(from_panel="Object > Shape")
             gear.switch_false(simplified, digged)
 
         with Layout("Rotation"):
@@ -323,7 +319,7 @@ def demo(rebuild=False):
             actual_tooth = angle/tooth_angle
 
         with Layout("Finalize"):
-            gear.faces.shade_smooth = use_smoooth
+            gear.faces.shade_smooth = use_smooth
             gear.faces.material = mat
 
         with Bundle() as bdl:
@@ -345,51 +341,45 @@ def demo(rebuild=False):
 
         gear.out()
 
-
-
-    Tree._display_counter('Gears built')
-    return
-
-    with GeoNodes("Gears Demo", rebuild=rebuild):
-
+    @modifier()
+    def gear_demo():
         tooth = Float(0.0, "Tooth")
 
         with Layout("Gear 0"):
             r0 = 1.0
-            gear0 = G().gear(
+            gear0 = Gears.gear(
                 radius=r0, 
                 count=17, 
                 tooth=tooth,
                 phase=0.75,
                 )
-            tag = gear0.tooth_angle
-            tln = gear0.tooth_length
+            tln = gear0.get_bundle()["Tooth Arc", Float]
 
         with Layout("Gear 1"):
             r1 = 3.0
-            gear1 = G().gear(
+            gear1 = Gears.gear(
                 radius=r1,
                 count=(tau*r1/tln).to_integer(), 
                 reverse=True, 
                 tooth=tooth,
                 )
-            rot1 = gear1.rotation
+            rot1 = gear1.get_bundle()["Rotation", Float]
             gear1.offset = r0 + r1, 0, 0
 
         with Layout("Gear 2"):
             r2 = 0.5
-            gear2 = G().gear(
+            gear2 = Gears.gear(
                 radius=r2, 
                 count=(tau*r2/tln).to_integer(), 
                 reverse=True, 
                 rotation=rot1,
             )
-            tooth2 = gear2.tooth
+            tooth2 = gear2.get_bundle()["Tooth", Float]
             gear2.offset = r0 + r1, 0, .25
 
         with Layout("Gear 3"):
             r3 = 4.0
-            gear3 = G().gear(
+            gear3 = Gears.gear(
                 phase=0.26,
                 radius=r3, 
                 count=(tau*r3/tln).to_integer(), 
@@ -401,9 +391,3 @@ def demo(rebuild=False):
 
         gears = gear0 + (gear1, gear2, gear3)
         gears.out()
-
-
-
-
-
-

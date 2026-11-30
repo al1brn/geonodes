@@ -1,55 +1,11 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : camera culling
------------------------
-
-Camera culling and multi res mesh
-
-updates
--------
-- created : 2025/01/12
-- updated : 2026/04/07
-
-This module provides several independant features:
-
-- Random normal: normal law implementation for values and vectors
-- Camera culling: culls points, edges and faces which are not visible in the field of view of the camera
-- Multi resolution: surfaces with a resolution depending on the distance to the camera
-
-All the modifiers can be generated using demo function.
-Specific modifiers can be generated using specic functions:
-- random_normal : random modifiers
-- camera_culling : camera culling modifiers
-- multires_surface : multi resolution modifiers
-
-
-## Modifiers:
-> - Camera Projection
-> - Camera Point Culling
-> - Camrea Edge Culling
-> - Camera Face Culling
-> - Multires Surface
-> - Multires Faces
-> - DEMO Multires Faces
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.cam_culling
+# Description: Camera culling and multiresolution geometry utilities.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 from geonodes import *
 

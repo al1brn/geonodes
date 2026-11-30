@@ -1,45 +1,10 @@
-"""One-level pose bundles for Observer.
-
-The observer_bundle contains eight pose bundles and a Walk clock bundle.
-Each child contains only attributes, never another bundle. Appearance and mesh construction remain
-Observer modifier settings; animation helpers resolve expressions and presets
-into the explicit pose values below.
-
-Angles are radians, positions are in meters at final character size.
-The character faces +Y, with +Z up; its anatomical left side is -X.
-Root transforms affect the entire character; body transforms
-move the upper assembly independently of the feet. Arm locations are shoulder
-anchors. Foot locations are in character space before the root transform.
-Hand twist and finger angles retain the old Hand group's conventions.
-Eyelid tilt is a direct rotation about Y, replacing the angryness control.
-
-Call demo() to build the Observer modifier and its construction groups.
-ObserverBundles reads pose values from the input geometry. The generated mesh
-retains the resolved pose bundle. A modifier placed before Observer can edit
-its pose using ObserverBundles, then update() and output its geometry.
-Only resolution and appearance remain exposed on Observer. Walk cycles and
-hand presets are intentionally left to animation helpers.
-
-build_animation() also builds Obs Anim Walk. Time is in seconds and Speed in
-meters per second (one Blender unit is treated as one meter). Pace (0..1)
-controls a smooth walking-to-running profile. Step Length is the distance per
-complete cycle; cadence is Speed / Step Length. Every gait closure takes Phase,
-Step Length and Step Height. Custom closures retain their captured style settings.
-Manual phase and distance use current inputs for all elapsed time. Simulation
-integrates time, phase, distance and displacement per frame, starting at Time.
-Each part's influence is Factor multiplied by its own factor.
-The Walk clock is never blended; its sinusoids use the derived cycle phase.
-Read the shared clock in a later modifier with:
-
-    bundles = ObserverBundles(geometry)
-    walk = bundles["Walk"]
-    arm = bundles["Right Arm"]
-    arm["Forward"] = Float(0.8) + walk["Right Amplitude"] * 0.1
-    bundles.update()
-
-Mesh construction adapted from demos/observer.py, copyright (c) 2025 Alain
-Bernard, under the GNU General Public License version 3, as in this project.
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.observer2
+# Description: Observer pose bundles, hand poses and animation helpers.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
 
 from copy import deepcopy
 import math
@@ -47,6 +12,7 @@ from math import radians
 import bpy
 
 from geonodes import *
+from . import curveutil
 
 CLOSURES_NAME = "Closures"
 
@@ -1659,12 +1625,12 @@ def build_observer(rebuild=False):
 
         with Layout("Full Bones"):
             # Base Segment
-            line = G().build_poly_line(length=length*1.0, angle=pi/2 + lateral/2, plane='YZ')
+            line = curveutil.build_poly_line(length=length*1.0, angle=pi/2 + lateral/2, plane='YZ')
             # Bend 
-            line = G().build_poly_line(line, length=length*0.4, angle=bend, plane='XZ')
+            line = curveutil.build_poly_line(line, length=length*0.4, angle=bend, plane='XZ')
             
-            line = G().build_poly_line(line, length=length*0.3, angle=fold, plane='XZ')
-            line = G().build_poly_line(line, length=length*0.3, angle=fold2, plane='XZ')
+            line = curveutil.build_poly_line(line, length=length*0.3, angle=fold, plane='XZ')
+            line = curveutil.build_poly_line(line, length=length*0.3, angle=fold2, plane='XZ')
 
             with Layout("Finger Lateral"):
                 pivot = line.points.sample_index(nd.position, index=1)
@@ -1674,9 +1640,9 @@ def build_observer(rebuild=False):
                 ag = bend.map_range(0, radians(15), 0, radians(15)*bend_factor, interpolation_type='Smooth Step')
                 line.transform(rotation=(0, ag, 0))
 
-            line = G().round_joints(line, selection=nd.index >= 1, resolution=2, length=0.07)
+            line = curveutil.round_corners(line, selection=nd.index >= 1, resolution=2, length=0.07)
 
-            line = G().subdivide_segment(line, index=0, subdivisions=subdiv)
+            line = curveutil.subdivide_segment(line, index=0, subdivisions=subdiv)
             line.points.radius = 1.0
             line.points(nd.index < subdiv).radius = 1.2
             line.points(nd.index == subdiv).radius = 1.1
@@ -1717,9 +1683,9 @@ def build_observer(rebuild=False):
         with Layout("Prepare"):
             ph = length/3 
 
-        line = G().build_poly_line(length=length*0.5, angle=3*pi/4 + lateral, plane='YZ')
-        line = G().build_poly_line(line, length=ph, angle=-bend, plane='YZ')
-        line = G().build_poly_line(line, length=ph, angle=-fold, plane='YZ')
+        line = curveutil.build_poly_line(length=length*0.5, angle=3*pi/4 + lateral, plane='YZ')
+        line = curveutil.build_poly_line(line, length=ph, angle=-bend, plane='YZ')
+        line = curveutil.build_poly_line(line, length=ph, angle=-fold, plane='YZ')
 
         #line.transform(rotation=(0, 0, math.radians(35)))
         #line.transform(rotation=(math.radians(45) + lateral, 0, 0))
@@ -1731,7 +1697,7 @@ def build_observer(rebuild=False):
             line.radius = nd.spline_parameter().factor.map_range(0, 0.8, 1.5, 1.1)
 
         with Layout("Thumb Mesh"):
-            profile = G().round_joints(line, resolution=2, length=0.07)
+            profile = curveutil.round_corners(line, resolution=2, length=0.07)
             thumb_mesh = profile.curve_to_tube(
                 scale=0.15,
                 profile_resolution=10,

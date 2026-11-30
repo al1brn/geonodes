@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.common.buildprogress
+# Description: Console progress reporting during node-tree construction.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Console progress for a build, preserving any intervening output."""
 import logging
 import sys

@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.environment
+# Description: Context-aware socket classes and node-environment registries.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Resolve concrete socket classes from the active node-tree environment."""
 from collections.abc import MutableMapping
 from importlib import import_module

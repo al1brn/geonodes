@@ -1,8 +1,25 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.common.logging_utils
+# Description: Console logging and diagnostic message formatting.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Default console formatting for geonodes diagnostics."""
 import logging
 import os
 import re
 import sys
+
+
+def bold(text):
+    """Emphasize console text using the same terminal rules as diagnostics."""
+    if (sys.stdout.isatty() and os.environ.get('TERM') != 'dumb'
+            and 'NO_COLOR' not in os.environ):
+        return '\033[1m' + text + '\033[0m'
+    return text
 
 
 class ConsoleFormatter(logging.Formatter):

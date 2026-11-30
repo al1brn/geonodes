@@ -1,32 +1,16 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root.zone
+# Description: Node-zone iterators and repeat/simulation helpers.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Node-zone iterators and repeat/simulation helpers.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : nodezone
--------------------
-- Paired nodes forming a zone
-
-updates
--------
-- creation : 2025/12/08
 """
 
 __author__ = "Alain Bernard"

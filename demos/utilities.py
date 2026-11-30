@@ -1,3 +1,11 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.utilities
+# Description: Reusable dichotomy search group built from a Closure.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 from geonodes import Closure, Float, Integer, Boolean, GeoNodes, Group, repeat
 
 # ====================================================================================================

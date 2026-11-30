@@ -1,51 +1,35 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demo shaders
----------------------
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
-- update :   2025/02/01 # Wood and planks
-
-$ DOC START
-
-[Source Code](../demos/shaders.py)
-
-WORK IN PROGRESS
-
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.shaders
+# Description: Reusable shader groups and demonstration materials.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 from geonodes import *
+
+def demo(full=False):
+    Colored.build(full=full)
+    transparent.build(full=full)
+    arrow.build(full=full)
+    atom.build(full=full)
+    formula.build(full=full)
+    glass.build(full=full)
+    chrome.build(full=full)
+    Wood.build(full=full)
+    Marble.build(full=full)
+    basket_ball.build(full=full)
 
 # ====================================================================================================
 # Attribute-based coloration
 # ====================================================================================================
 
-def coloration_group(rebuild=False):
-    """Expose the geometry attributes Color and Transparency."""
+class Colored(Package):
 
-    with ShaderNodes("Coloration", is_group=True, rebuild=rebuild):
+    @shader_group()
+    def coloration_attributes(rebuild=False):
+        """Expose the geometry attributes Color and Transparency."""
 
         Color(nd.attribute(
             attribute_type='GEOMETRY', attribute_name="Color",
@@ -55,160 +39,201 @@ def coloration_group(rebuild=False):
             attribute_type='GEOMETRY', attribute_name="Transparency",
         ).factor.out("Transparency")
 
+    @shader()
+    def colored_shiny():
+        """Shiny colored material.
+        
+        Color and Transparency are defined by the geometry
+        """
 
-def colored_shaders(rebuild=False):
-    """Create shiny, satin and matte materials using the Coloration group."""
+        roughness = 0.0
+        coloration = Colored.coloration_attributes()
+        
+        shader = Shader.Principled(
+            base_color=coloration,
+            roughness=roughness,
+        )
+        shader.mix(
+            shader=Shader.Transparent(), factor=coloration.transparency_,
+        ).out()
 
-    coloration_group(rebuild=rebuild)
+    @shader()
+    def colored():
+        """Sating colored material.
+        
+        Color and Transparency are defined by the geometry
+        """
 
-    for name, roughness in (("Colored Shiny", 0.0), ("Colored", 0.5), ("Colored Mat", 1.0)):
-        with ShaderNodes(name, rebuild=rebuild):
-            coloration = G().coloration()
-            shader = Shader.Principled(
-                base_color=coloration,
-                roughness=roughness,
-            )
-            shader.mix(
-                shader=Shader.Transparent(), factor=coloration.transparency_,
-            ).out()
+        roughness = 0.5
+        coloration = Colored.coloration_attributes()
+        
+        shader = Shader.Principled(
+            base_color=coloration,
+            roughness=roughness,
+        )
+        shader.mix(
+            shader=Shader.Transparent(), factor=coloration.transparency_,
+        ).out()
 
+    @shader()
+    def colored_mat():
+        """Sating colored material.
+        
+        Color and Transparency are defined by the geometry
+        """
+        roughness = 1.0
+        coloration = Colored.coloration_attributes()
+        
+        shader = Shader.Principled(
+            base_color=coloration,
+            roughness=roughness,
+        )
+        shader.mix(
+            shader=Shader.Transparent(), factor=coloration.transparency_,
+        ).out()
 
 # ====================================================================================================
 # Transparent
 # ====================================================================================================
 
-def transparent_shader(rebuild=False):
-    """Create a fully transparent material named Transparent."""
-
-    with ShaderNodes("Transparent", rebuild=rebuild):
-        Shader.Transparent(color=(1.0, 1.0, 1.0, 1.0)).out()
-
+@shader()
+def transparent():
+    """A fully transparent material named Transparent."""
+    Shader.Transparent(color=(1.0, 1.0, 1.0, 1.0)).out()
 
 # ====================================================================================================
-# Default Shader for Arrow
+# Used by other demos
 # ====================================================================================================
 
-def arrow_shader(rebuild=False):
+@shader()
+def arrow():
+    """ Arrow default shader.
 
-    with ShaderNodes("Arrow", rebuild=rebuild):
+    Read Color, Negative and Transparency attributes from Geometry
+    """
 
-        pos_color = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="Color").vector)
-        negative  = nd.attribute(attribute_type='GEOMETRY', attribute_name="Negative").factor
-        transp    = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
+    pos_color = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="Color").vector)
+    negative  = nd.attribute(attribute_type='GEOMETRY', attribute_name="Negative").factor
+    transp    = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
 
-        neg_color = pos_color.hue_saturation_value(hue=.5, saturation=.9, value=.9)
-        color = pos_color.mix(negative, neg_color)
+    neg_color = pos_color.hue_saturation_value(hue=.5, saturation=.9, value=.9)
+    color = pos_color.mix(neg_color, factor=negative)
 
-        ped = Shader.Principled(
-            base_color = color,
-            roughness  = negative.map_range(to_min=.1, to_max=.9),
-        )
+    ped = Shader.Principled(
+        base_color = color,
+        roughness  = negative.map_range(to_min=.1, to_max=.9),
+    )
 
-        shader = ped.mix(shader=Shader.Transparent(), factor=transp)
+    shader = ped.mix(shader=Shader.Transparent(), factor=transp)
 
-        shader.out()
+    shader.out()
 
-# ====================================================================================================
-# Default Shader for Atoms
-# ====================================================================================================
+@shader()
+def atom():
+    """ Atom default shader.
 
-def atom_shader(rebuild=False):
+    Read Color and Transparency attributes from Geometry
+    """
 
-    with ShaderNodes("Atom", rebuild=rebuild):
+    color = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="Color").vector)
+    transp = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
 
-        color = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="Color").vector)
-        transp    = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
+    ped = Shader.Principled(
+        base_color = color,
+        roughness  = 0.1,
+    )
 
-        ped = Shader.Principled(
-            base_color = color,
-            roughness  = 0.1,
-        )
+    shader = ped.mix(shader=Shader.Transparent(), factor=transp)
 
-        shader = ped.mix(shader=Shader.Transparent(), factor=transp)
+    shader.out() 
 
-        shader.out() 
+@shader()
+def formula():
+    """ Atom default shader.
 
-# ====================================================================================================
-# Default Shader for Formulas
-# ====================================================================================================
+    Read face_color and Transparency attributes from Geometry
+    """
 
-def formula_shader(rebuild=False):
+    color  = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="face_color").vector)
+    transp = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
 
-    with ShaderNodes("Formula", rebuild=rebuild):
+    ped = Shader.Principled(
+        base_color = color,
+        roughness  = 1.0,
+    )
+    shader = ped.mix(shader=Shader.Transparent(), factor=transp)
 
-        color  = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="face_color").vector)
-        transp = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
+    shader.out()        
 
-        ped = Shader.Principled(
-            base_color = color,
-            roughness  = 1.0,
-        )
-        shader = ped.mix(shader=Shader.Transparent(), factor=transp)
-
-        shader.out()        
-
-
-# ====================================================================================================
-# Glass
-# ====================================================================================================
-
-def glass_shader(color=(1.0, 1.0, 1.0, 1.0), roughness=0.0, ior=1.45,
-                 rebuild=False):
-    """Create Glass using the geometry float attribute 'IOR' for refraction.
+@shader()
+def glass():
+    """Glass using the geometry float attribute 'IOR' for refraction.
 
     A zero or missing attribute falls back to ior (1.45 by default).
     """
 
-    with ShaderNodes("Glass", rebuild=rebuild):
+    color=(1.0, 1.0, 1.0, 1.0)
+    roughness=0.0
+    ior=1.45
 
-        geometry_ior = nd.attribute(
-            attribute_type='GEOMETRY', attribute_name="IOR",
-        ).factor
-        effective_ior = geometry_ior + geometry_ior.compare(0.0, epsilon=0.0) * ior
+    geometry_ior = nd.attribute(
+        attribute_type='GEOMETRY', attribute_name="IOR",
+    ).factor
+    effective_ior = geometry_ior + geometry_ior.compare(0.0, epsilon=0.0) * ior
 
-        transp_fac = nd.attribute(
-            attribute_type='GEOMETRY', attribute_name="Transparency",
-        ).factor
+    transp_fac = nd.attribute(
+        attribute_type='GEOMETRY', attribute_name="Transparency",
+    ).factor
 
-        glass = Shader.Glass(
-            color=color,
-            roughness=roughness,
-            ior=effective_ior,
-        )
-        transp = Shader.Transparent()
+    glass = Shader.Glass(
+        color=color,
+        roughness=roughness,
+        ior=effective_ior,
+    )
 
-        glass.mix(transp, factor=transp_fac).out()
+    glass.mix(Shader.Transparent(), factor=transp_fac).out()
 
+@shader()
+def chrome():
+    """Chrome shader.
 
-# ====================================================================================================
-# Chrome
-# ====================================================================================================
-
-def chrome_shader(color=(0.55, 0.55, 0.55, 1.0), roughness=0.08, rebuild=False):
-    """Create the Chrome material with adjustable tint and roughness."""
-
-    with ShaderNodes("Chrome", rebuild=rebuild):
-
-        Shader.Principled(
-            base_color=color,
-            metallic=1.0,
-            roughness=roughness,
-        ).out()
-
-
-# ====================================================================================================
-# Wood Handle
-# ====================================================================================================
-
-def wood_handle_shader(color1="#301407", color2="#965025", roughness=0.22,
-                       coat_roughness=0.08, rotation=(0, 0, 0), rebuild=False):
-    """Create varnished brown wood with fine grain along the local Z axis.
-
-    Rotation (Euler angles in radians) adjusts the grain direction.
-    Generated coordinates keep the grain independent of object dimensions.
+    Color, Roughness and Transparency are read from geometry
     """
 
-    with ShaderNodes("Wood Handle", rebuild=rebuild):
+    color = Color(nd.attribute(attribute_type='GEOMETRY', attribute_name="Color").vector)
+    transp = nd.attribute(attribute_type='GEOMETRY', attribute_name="Transparency").factor
+    roughness = nd.attribute(attribute_type='GEOMETRY', attribute_name="Roughness").factor
+
+    ped = Shader.Principled(
+        base_color=color,
+        metallic=0.97,
+        roughness=roughness,
+    )
+
+    shader = ped.mix(Shader.Transparent(), factor=transp)
+    shader.out()
+
+# ====================================================================================================
+# Woods
+# ====================================================================================================
+
+class Wood(Package):
+
+    prefix = "Wood"
+
+    @shader()
+    def handle():
+        """Varnished brown wood with fine grain along the local Z axis.
+
+        Rotation (Euler angles in radians) adjusts the grain direction.
+        Generated coordinates keep the grain independent of object dimensions.
+        """
+        
+        color1          ="#301407"
+        color2          ="#965025"
+        roughness       =0.22
+        coat_roughness  =0.08
+        rotation        =(0, 0, 0)
 
         with Layout("Wood Grain"):
             coord = nd.texture_coordinate().generated
@@ -242,24 +267,8 @@ def wood_handle_shader(color1="#301407", color2="#965025", roughness=0.22,
                 coat_ior=1.5,
             ).out()
 
-
-def demo(rebuild=False):
-
-    Tree._init_package('Shaders')
-
-    transparent_shader(rebuild=rebuild)
-    colored_shaders(rebuild=rebuild)
-    arrow_shader(rebuild=rebuild)
-    atom_shader(rebuild=rebuild)
-    glass_shader(rebuild=rebuild)
-    chrome_shader(rebuild=rebuild)
-    wood_handle_shader(rebuild=rebuild)
-
-
-    # ====================================================================================================
-    # Planks
-
-    with ShaderNodes("Planks Splitter", is_group=True, rebuild=rebuild):
+    @shader_group()
+    def planks_splitter():
 
         vector = Vector(None, "Vector")
 
@@ -284,11 +293,8 @@ def demo(rebuild=False):
         bricks.out("Color")
         offset.out("Offset")
 
-
-    # ====================================================================================================
-    # Wood base
-
-    with ShaderNodes("Wood Group", is_group=True, rebuild=rebuild):
+    @shader_group()
+    def base():
 
         vector = Vector(None, "Vector")
 
@@ -341,14 +347,12 @@ def demo(rebuild=False):
 
         ped.out()
 
-    # ====================================================================================================
-    # Planks
+    @shader_group()
+    def planks_base():
 
-    with ShaderNodes("Wood Planks Group", is_group=True, rebuild=rebuild):
+        splitter = Wood.planks_splitter().link_inputs()
 
-        splitter = G().planks_splitter().link_inputs()
-
-        wood = G().wood_group(vector=splitter.vector_).link_inputs()
+        wood = Wood.base(vector=splitter.vector_).link_inputs()
 
         m_color = Color("#2E150AFF", "Gap Color", panel="Colors")
 
@@ -361,158 +365,310 @@ def demo(rebuild=False):
 
         shader.out()
 
-    # ====================================================================================================
-    # Wood
-
-    with ShaderNodes("Wood", rebuild=rebuild):
+    @shader(prefix=False)
+    def wood():
 
         coord = nd.texture_coordinate().object
 
-        G().wood_group(vector=coord).out()
+        Wood.base(vector=coord).out()
 
-    with ShaderNodes("Wood Planks", rebuild=rebuild):
+    @shader()
+    def planks():
 
         coord = nd.texture_coordinate().object
 
-        G().wood_planks_group(vector=coord).out()
+        Wood.planks_base(vector=coord).out()
 
 
-    # ====================================================================================================
-    # Basket Ball
-    # ====================================================================================================
+# ====================================================================================================
+# Marble
+# ====================================================================================================
 
-    with ShaderNodes("Basket Ball", rebuild=rebuild):
-        
-        
-        with Layout("UV Map"):
-            uv = nd.uv_map(uv_map="UVMap").uv
-            
-            u, v, _ = uv.xyz
-            lat = gnmath.cos((v - 0.5)*pi)
-            
-        with Layout("Skin"):
-            size = 500
-            
-            fac = gnmath.sin(u*size)*gnmath.sin(v*size)
-            fac = fac.map_range(.1, .9, interpolation_type="Smooth Step")
-            
-            orange1 = Color("#D65F0EFF") #D65F0EFF
-            orange2 = Color("#7B381CFF")
+class Marble(Package):
 
-            color = orange2.mix(orange1, factor=fac)
-            
-        with Layout("Black Lines"):
+    prefix = "Marble"
 
-            black_color = Color("Black")
+    @shader_group()
+    def base():
+        """Polished white marble with smoky veins and fine mineral filaments.
 
-            line_width = 0.003
-            softness = 0.5
+        Two stages of coordinate distortion break up the veins. A soft halo
+        surrounds their dark cores; finer veins and cloudy mineral variations
+        add detail without carving deep grooves into the polished surface.
+        Scale is independent of the tile dimensions. Object coordinates keep
+        the pattern continuous on solid objects.
+        """
+        vector = Vector(None, "Vector")
+        normal_input = Vector(None, "Normal")
 
-            lat_safe = lat.max(0.01)
-            outer_width = line_width / lat_safe
-            inner_width = outer_width * (1 - softness)
+        with Panel("Colors"):
+            stone = Color("#F1EFE9FF", "Stone Color")
+            cloud_color = Color("#B5B8B8FF", "Cloud Color")
+            vein = Color("#424951FF", "Vein Color")
 
-            def meridian(center):
+        with Panel("Veins"):
+            scale = Float(1.8, "Scale", 0.001)
+            distortion = Float(1.7, "Distortion", 0)
+            detail = Float(5, "Detail", 0)
+            vein_width = Float.Factor(0.065, "Vein Width", 0.001, 0.3)
+            fine_amount = Float.Factor(0.28, "Fine Veins", 0, 1)
+            rotation = Float.Angle(0.35, "Rotation")
 
-                delta = abs(u - center)
+        with Panel("Appearance"):
+            roughness = Float.Factor(0.23, "Roughness", 0, 1)
+            bump_strength = Float.Factor(0.035, "Bump", 0, 1)
+            subsurface = Float.Factor(0.06, "Subsurface", 0, 1)
+            coat = Float.Factor(0.12, "Coat", 0, 1)
 
-                # Distance circulaire dans l'intervalle UV [0, 1].
-                # Par exemple, 0.99 est à une distance 0.01 de 0.
-                distance = delta.min(1.0 - delta)
+        with Layout("Coordinate Distortion"):
+            coord = nd.mapping(vector=vector, rotation=(0, 0, rotation),
+                               scale=(scale, scale, scale))
+            broad = Texture.Noise(vector=coord, scale=0.8, detail=3,
+                                  roughness=0.65)
+            warped = coord + (Vector(broad.color) - Vector((0.5, 0.5, 0.5))).scale(distortion)
+            turbulence = Texture.Noise(vector=warped, scale=2.8, detail=detail,
+                                       roughness=0.7)
+            warped += (Vector(turbulence.color) - Vector((0.5, 0.5, 0.5))).scale(0.24)
+            stretched = nd.mapping(vector=warped, scale=(1, 0.18, 1))
 
-                return distance.map_range(
-                    from_min=inner_width,
-                    from_max=outer_width,
-                    to_min=1.0,
-                    to_max=0.0,
-                    interpolation_type="SMOOTHSTEP",
-                )
-
-            black = meridian(0.00)
-            black = black.max(meridian(0.25))
-            black = black.max(meridian(0.50))
-            black = black.max(meridian(0.75))
-        
-        with Layout("Ellipses"):
-
-            line_width = 0.003
-            softness = 0.5
-
-            def ellipse(center_u):
-
-                radius = 0.125
-                half_height = 0.40
-                roundness = 3 #2.7
-
-                du = abs(u - center_u)
-                du = du.min(1.0 - du)
-
-                du_normalized = du / radius
-                dv_normalized = abs(v - 0.5) / half_height
-
-                distance = radius * (
-                    du_normalized**roundness
-                    + dv_normalized**roundness
-                ) ** (1.0 / roundness)
-
-                outline_distance = abs(distance - radius)
-
-                inner_width = line_width * (1.0 - softness)
-                outer_width = line_width
-
-                return outline_distance.map_range(
-                    from_min=inner_width,
-                    from_max=outer_width,
-                    to_min=1.0,
-                    to_max=0.0,
-                    interpolation_type="SMOOTHERSTEP",
-                )
-
-            ellipse_1 = ellipse(0.0)
-            ellipse_2 = ellipse(0.5)
-
-            black = black.max(ellipse_1)
-            black = black.max(ellipse_2)
-            
-        with Layout("BSDF"):
-            color = color.mix(
-                black_color,
-                factor=black,
-            ) 
-
-            
-            ped = Shader.Principled(
-                base_color = color,
+        with Layout("Veins and Mineral Clouds"):
+            field = Texture.Noise(vector=stretched, scale=1.5, detail=1,
+                                  roughness=0.6).factor
+            # Local thickness variations keep the veins from looking drawn on.
+            width_variation = turbulence.factor.map_range(to_min=0.4, to_max=1.4)
+            distance = abs(field - 0.5) / width_variation
+            core = distance.map_range(
+                from_min=vein_width * 0.08, from_max=vein_width * 0.45,
+                to_min=1, to_max=0, interpolation_type="SMOOTHSTEP",
             )
-            
-            ped.out()
-            
+            halo = distance.map_range(
+                from_min=vein_width * 0.3, from_max=vein_width * 2.5,
+                to_min=1, to_max=0, interpolation_type="SMOOTHSTEP",
+            )
+            fine_field = Texture.Noise(vector=warped, scale=5.5, detail=3,
+                                       roughness=0.65).factor
+            fine = abs(fine_field - 0.5).map_range(
+                from_min=0.001, from_max=0.009, to_min=1, to_max=0,
+                interpolation_type="SMOOTHSTEP",
+            )
+            # Break the fine lines into mineral filaments rather than a grid.
+            fine *= turbulence.factor.map_range(from_min=0.42, from_max=0.65)
+            clouds = Texture.Noise(vector=warped, scale=3.2, detail=detail,
+                                   roughness=0.7).factor
+            color = stone.mix(cloud_color, factor=clouds * 0.32)
+            color = color.mix(cloud_color, factor=halo * 0.65)
+            color = color.mix(vein, factor=core * 0.85)
+            color = color.mix(vein, factor=fine * fine_amount)
 
-        with Layout("Displacement"):
+        with Layout("Polished Stone"):
+            micro = Texture.Noise(vector=coord, scale=120, detail=2).factor
+            normal = nd.bump(strength=bump_strength, distance=0.002, normal=normal_input,
+                             height=clouds * 0.7 + micro * 0.03 - core * 0.1)
+            surface_roughness = roughness + (clouds - 0.5) * 0.06
+            Shader.Principled(
+                base_color=color, roughness=surface_roughness, ior=1.5,
+                normal=normal, subsurface_weight=subsurface,
+                subsurface_radius=(1, 0.7, 0.45), subsurface_scale=0.025,
+                coat_weight=coat, coat_roughness=0.16,
+            ).out()
 
-            # Relief des points orange
-            skin_height = 0.0015
+    @shader(prefix=False)
+    def marble():
+        """Continuous marble using object coordinates."""
+        Marble.base(vector=nd.texture_coordinate().object).out()
 
-            # Profondeur des rainures noires
-            groove_depth = 0.01
+    @shader_group()
+    def tiles_splitter():
+        """Split the local XY plane into square tiles by default.
 
-            # Les points orange ressortent.
-            # (1 - black) évite d’ajouter des bosses dans les rainures.
-            skin_displacement = fac * (1.0 - black) * skin_height
+        Length and Width are independent for rectangular tiles. Gap is the
+        full joint width, in the same units as the coordinates. Each tile gets
+        a constant random offset so its marble veins differ from its neighbors.
+        Outputs: Mortar mask, Vector, and Offset.
+        """
+        vector = Vector(None, "Vector")
 
-            # Les lignes noires sont creusées.
-            groove_displacement = black * groove_depth
+        with Panel("Tiles"):
+            length = Float(1, "Length", 0.001)
+            width = Float(1, "Width", 0.001)
+            gap = Float(0.008, "Gap", 0)
+            smooth = Float(0.004, "Gap Smooth", 0.0001)
 
-            height = skin_displacement - groove_displacement
+        with Layout("Tile Grid"):
+            x, y, z = vector.xyz
+            u, v = x / length, y / width
+            fu, fv = u.fract(), v.fract()
+            edge = (fu.min(1 - fu) * length).min(fv.min(1 - fv) * width)
+            mortar = edge.map_range(
+                from_min=gap / 2, from_max=gap / 2 + smooth,
+                to_min=1, to_max=0, interpolation_type="SMOOTHSTEP",
+            )
+            cell = Vector((u.floor(), v.floor(), 0))
+            random = Texture.WhiteNoise(vector=cell)
+            offset = Vector(random.color).scale(20)
+            # A different in-plane orientation for each cut tile.
+            coord = nd.mapping(vector=Vector((fu * length, fv * width, z)),
+                               rotation=(0, 0, random.value * 2 * pi)) + offset
 
-            disp = nd.displacement(
-                height=height,
-                midlevel=0.0,
-                scale=1.0,
+        mortar.out("Mortar")
+        coord.out("Vector")
+        offset.out("Offset")
+
+    @shader()
+    def tiles():
+        """Square marble tiles with light gray grout, using object coordinates.
+
+        The Tiles Splitter group controls tile dimensions and joint width.
+        The Base group controls the marble appearance.
+        """
+        splitter = Marble.tiles_splitter(vector=nd.texture_coordinate().object)
+        edge_normal = nd.bump(strength=0.4, distance=0.012,
+                              height=1 - splitter.mortar_)
+        marble = Marble.base(vector=splitter.vector_, normal=edge_normal)
+        grain = Texture.Noise(vector=nd.texture_coordinate().object,
+                              scale=180, detail=2).factor
+        mortar = Shader.Principled(
+            base_color=Color("#777A7AFF"), roughness=0.85,
+            normal=nd.bump(strength=0.15, distance=0.002, height=grain,
+                           normal=edge_normal),
+        )
+        marble.mix(mortar, factor=splitter.mortar_).out()
+
+
+# ====================================================================================================
+# Basket Ball
+# ====================================================================================================
+
+@shader()
+def basket_ball():
+    
+    with Layout("UV Map"):
+        uv = nd.uv_map(uv_map="UVMap").uv
+        
+        u, v, _ = uv.xyz
+        lat = gnmath.cos((v - 0.5)*pi)
+        
+    with Layout("Skin"):
+        size = 500
+        
+        fac = gnmath.sin(u*size)*gnmath.sin(v*size)
+        fac = fac.map_range(.1, .9, interpolation_type="Smooth Step")
+        
+        orange1 = Color("#D65F0EFF") #D65F0EFF
+        orange2 = Color("#7B381CFF")
+
+        color = orange2.mix(orange1, factor=fac)
+        
+    with Layout("Black Lines"):
+
+        black_color = Color("Black")
+
+        line_width = 0.003
+        softness = 0.5
+
+        lat_safe = lat.max(0.01)
+        outer_width = line_width / lat_safe
+        inner_width = outer_width * (1 - softness)
+
+        def meridian(center):
+
+            delta = abs(u - center)
+
+            # Distance circulaire dans l'intervalle UV [0, 1].
+            # Par exemple, 0.99 est à une distance 0.01 de 0.
+            distance = delta.min(1.0 - delta)
+
+            return distance.map_range(
+                from_min=inner_width,
+                from_max=outer_width,
+                to_min=1.0,
+                to_max=0.0,
+                interpolation_type="SMOOTHSTEP",
             )
 
-            disp.out()        
+        black = meridian(0.00)
+        black = black.max(meridian(0.25))
+        black = black.max(meridian(0.50))
+        black = black.max(meridian(0.75))
+    
+    with Layout("Ellipses"):
 
-    Tree._display_counter('Shaders built')
-            
-            
+        line_width = 0.003
+        softness = 0.5
+
+        def ellipse(center_u):
+
+            radius = 0.125
+            half_height = 0.40
+            roundness = 3 #2.7
+
+            du = abs(u - center_u)
+            du = du.min(1.0 - du)
+
+            du_normalized = du / radius
+            dv_normalized = abs(v - 0.5) / half_height
+
+            distance = radius * (
+                du_normalized**roundness
+                + dv_normalized**roundness
+            ) ** (1.0 / roundness)
+
+            outline_distance = abs(distance - radius)
+
+            inner_width = line_width * (1.0 - softness)
+            outer_width = line_width
+
+            return outline_distance.map_range(
+                from_min=inner_width,
+                from_max=outer_width,
+                to_min=1.0,
+                to_max=0.0,
+                interpolation_type="SMOOTHERSTEP",
+            )
+
+        ellipse_1 = ellipse(0.0)
+        ellipse_2 = ellipse(0.5)
+
+        black = black.max(ellipse_1)
+        black = black.max(ellipse_2)
+        
+    with Layout("BSDF"):
+        color = color.mix(
+            black_color,
+            factor=black,
+        ) 
+
+        
+        ped = Shader.Principled(
+            base_color = color,
+        )
+        
+        ped.out()
+        
+
+    with Layout("Displacement"):
+
+        # Relief des points orange
+        skin_height = 0.0015
+
+        # Profondeur des rainures noires
+        groove_depth = 0.01
+
+        # Les points orange ressortent.
+        # (1 - black) évite d’ajouter des bosses dans les rainures.
+        skin_displacement = fac * (1.0 - black) * skin_height
+
+        # Les lignes noires sont creusées.
+        groove_displacement = black * groove_depth
+
+        height = skin_displacement - groove_displacement
+
+        disp = nd.displacement(
+            height=height,
+            midlevel=0.0,
+            scale=1.0,
+        )
+
+        disp.out()        
+        
+        

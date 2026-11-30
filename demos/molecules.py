@@ -1,37 +1,14 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demo molecules
------------------------
-
-Simulate molecules
-
-updates
--------
-- creation :   2026/07/17
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.molecules
+# Description: Molecule geometry, atom/bond representations and vibration demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 from geonodes import *
-from geonodes.demos.shaders import atom_shader, arrow_shader, formula_shader
-
-
+from . import shaders
 
 # ====================================================================================================
 # Utilities
@@ -140,9 +117,9 @@ def demo(rebuild=False):
     # Shaders
     # ====================================================================================================
 
-    atom_shader()
-    arrow_shader()
-    formula_shader()
+    shaders.atom.build()
+    shaders.arrow.build()
+    shaders.formula.build()
 
     # ====================================================================================================
     # A vibrating atom
@@ -446,3 +423,133 @@ def demo(rebuild=False):
 
     Tree._display_counter('Molecules built')
         
+
+
+
+
+def old_demo():
+
+
+
+    # ====================================================================================================
+    # Bounce
+    # ====================================================================================================
+
+    # ----------------------------------------------------------------------------------------------------
+    # Bounce Max
+    # ----------------------------------------------------------------------------------------------------
+
+    with GeoNodes(".Bounce Max", is_group=True, rebuild=rebuild):
+        
+        x = Float(0, "X")
+        v = Float(0, "Speed")
+        max = Float(1, "Max")
+        efac = Float.Factor(1.0, "Energy Factor", 0.0, 2.0)
+        
+        bounce = x > max
+        dx = x - max
+        x.switch(bounce, max - dx*efac).out("X")
+        v.switch(bounce, -v*efac).out("Speed")
+        bounce.out("Bounce")
+        
+    # ----------------------------------------------------------------------------------------------------
+    # Bounce Min Max
+    # ----------------------------------------------------------------------------------------------------
+        
+    with GeoNodes("Bounce Min Max", is_group=True, rebuild=rebuild):
+        
+        x = Float(0, "X")
+        v = Float(0, "Speed")
+        min = Float(1, "Min")
+        max = Float(1, "Max")
+        size = Float(0, "Size")
+        efac = Float.Factor(1.0, "Energy Factor", 0.0, 2.0)
+        
+        x = G()._bounce_max(x=x, speed=v, max=max - size, energy_factor=efac)
+        v = x.speed
+        bounce = x.bounce
+        
+        x2 = G()._bounce_max(x=-x, max=-min + size, energy_factor=efac)
+        x.switch(x2.bounce, -x2)
+        v.switch(x2.bounce, -v)
+        bounce.switch(x2.bounce, True)
+
+        x.out("X")
+        v.out("Speed")
+        bounce.out("Bounce")
+        
+    # ----------------------------------------------------------------------------------------------------
+    # Bounce Box
+    # ----------------------------------------------------------------------------------------------------
+            
+    with GeoNodes("Bounce Box", is_group=True, rebuild=rebuild):
+        
+        use_3D = Boolean(True, "3D")
+        
+        pos = Vector(None, "Position")
+        speed = Vector(None, "Speed")
+        pmin = Vector(None, "Min")
+        pmax = Vector(None, "Max")
+        size = Vector(None, "Size")
+        efac = Float.Factor(1.0, "Energy Factor", 0.0, 2.0)
+        
+        x, y, z = pos.xyz
+        vx, vy, vz = speed.xyz
+        sx, sy, sz = size.xyz
+        
+        xmin, ymin, zmin = pmin.xyz
+        xmax, ymax, zmax = pmax.xyz
+        
+        x = G().bounce_min_max(x, vx, min=xmin, max=xmax, size=sx, energy_factor=efac)
+        vx = x.speed
+        bounce = x.bounce
+
+        y = G().bounce_min_max(y, vy, min=xmin, max=xmax, size=sy, energy_factor=efac)
+        vy = y.speed
+        bounce |= y.bounce
+        
+        z_ = G().bounce_min_max(z, vz, min=zmin, max=zmax, size=sz, energy_factor=efac)
+        vz_ = z_.speed
+        zbounce  = z_.bounce
+        
+        Vector((x, y, z.switch(use_3D, z_))).out("Position")
+        Vector((vx, vy, vz.switch(use_3D, vz_))).out("Speed")
+        bounce.switch(use_3D, bounce | zbounce).out("Bounce")
+
+    # ----------------------------------------------------------------------------------------------------
+    # Particles in a box
+    # ----------------------------------------------------------------------------------------------------
+
+    with GeoNodes("Particles in a Box", rebuild=rebuild):
+
+        count = Integer(100, "Count", 10)
+        speed = Float(1, "Speed", 0)
+        box = Vector((1, 1, 1), "Box")
+        efac = Float.Factor(1.0, "Energy Factor", 0, 2)
+        seed = Integer(0, "Seed")
+        
+        with Layout("Points"):    
+            box_min = box.scale(-0.5)
+            box_max = box.scale( 0.5)
+            
+            pts = Cloud.Points(count=count, position=Vector.Random(box_min - 0.01, box_max + 0.01, seed=seed))
+            seed += 1
+            rot = Rotation(Vector.Random(-pi, pi, seed=seed))
+            seed += 1
+            n = Float.Random(speed/2, speed*1.5, seed=seed)
+
+            v = rot.rotate_vector((0, 0, n))
+            pts.points['Speed'] = v
+            
+        for sim in simulation(pts=pts):
+            v = Vector("Speed")
+            pos = nd.position + v.scale(sim.delta_time)
+            pos = G().bounce_box(position=pos, speed=v, min=box_min, max=box_max, energy_factor=efac)
+            
+            sim.pts.position = pos
+            sim.pts.points["Speed"] = pos.speed
+            
+
+        sim.pts.out()
+
+    Tree._display_counter('Common built')

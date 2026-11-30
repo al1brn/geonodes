@@ -4,7 +4,7 @@ Règles de traitement des nœuds : [GENERATION_RULES.md](../generation/GENERATIO
 
 ```text
 core_5_3/
-    kernel/                 types et utilitaires propres à cette version
+    kernel/                 copie publiée du kernel source ; ne pas modifier
     common/                 utilitaires et mécanismes partagés
     root/                   classes racines manuscrites
     geonodes/
@@ -114,3 +114,10 @@ blender --background --python core_5_3/tests/test_environments.py
 Les tests couvrent constructions, résultats, opérations mixtes Float/Vector,
 comparaisons, méthodes de classe, géométries, décorateurs, contextes imbriqués,
 initialisation spécifique dans la classe intermédiaire et registre shader.
+
+## Source du kernel
+
+Le kernel de référence est dans `generation/api_5_3/kernel`. Le moteur l'importe
+depuis les données de génération, puis le copie tel quel dans ce core après
+validation. Modifier uniquement cette source ; les imports relatifs rendent la
+copie publiée autonome, sans dépendance envers le générateur à l'exécution.

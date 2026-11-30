@@ -1,58 +1,11 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demo topology
-----------------------
-
-Playing with topology
-
-updates
--------
-- creation :   2024/09/04
-
-$ DOC START
-
-[Source Code](../demos/topology.py)
-
-This demo provides two modifiers:
-- Topology Indices :
-  The modifier allows to select a domain in 'Vertices', 'Edges', ...
-  It displays the index of each element of the selected domain
-- Mesh Topology :
-  The modifier selects a domain in 'Vertices', 'Edges',... and a index which
-  must be valid in the selected domain.
-  The modifiers displays the linked domain elements, for instance the edges, faces and corners
-  linked to a selected vertex.
-
-!!! note
-> Modifiers:
-> - Topology Indices
-> - Mesh Topology
-
-``` python
-from geonodes.demos import topology
-
-topology.demo()
-```
-"""
-
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.topology
+# Description: Geometry domain topology and index visualization demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
 from geonodes import *
 import numpy as np

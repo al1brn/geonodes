@@ -1,3 +1,11 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.fractal
+# Description: Recursive geometry and fractal construction demonstrations.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 from geonodes import *
 from .cam_culling import CameraCulling
 

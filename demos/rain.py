@@ -1,27 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on 2024/08/02
-
-@author: alain
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : demos/rain
--------------------
-Simulates rain falling on a terrain.
-The input geometry is a terrain with holes containing water
-The dips falling in the holes produce waves.
-The dips falling outside of the holes, generate smaller dips bouncing on the terrain
-
-updates
--------
-- creation : 2024/08/02
-- update   : 2024/08/03
-
-"""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.demos.rain
+# Description: Rain simulation, droplet impacts and surface waves.
+# Updated: 2026-11-26
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
 
 from geonodes import *
 from geonodes.macros import macros

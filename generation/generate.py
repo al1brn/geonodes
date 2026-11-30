@@ -25,8 +25,10 @@ If a new type of socket is introduced in the new Blender version,
 """
 
 from importlib import reload
+from pathlib import Path
 
-from .context import TREE_TYPES, TREE_MODULES, node_dims
+from .context import TREE_TYPES, TREE_MODULES, node_dims, kernel
+from .publish import publish_kernel
 
 from . import gen_config, target_core
 
@@ -37,6 +39,7 @@ def write_files(trees):
     modules = {}
     for tree in trees.values():
         modules.update(tree.render_modules(core_path))
+    publish_kernel(Path(kernel.__file__).resolve().parent, core_path / 'kernel')
     count = 0
     for path, source in modules.items():
         path.parent.mkdir(parents=True, exist_ok=True)

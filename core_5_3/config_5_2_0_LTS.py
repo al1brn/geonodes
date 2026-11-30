@@ -1,7 +1,12 @@
-# GeoNodes configuration
-# Blender (5, 2, 0)
-# Generated 2026-09-21 12:27:32
-
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.config_5_2_0_LTS
+# Description: Generated Blender 5.2.0 node/socket configuration snapshot.
+# Blender: 5.2.0
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# Generated: 2026-09-21 12:27:32
+# ==================================================================================================
 
 blender_version = (5, 2, 0)
 

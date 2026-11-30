@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_decorator_docstrings
+# Description: Regression tests for decorator docstrings.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run with Blender --background --python core_5_3/tests/test_decorator_docstrings.py."""
 from inspect import cleandoc
 from pathlib import Path

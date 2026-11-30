@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_build_progress
+# Description: Regression tests for build progress.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run without Blender: python3 core_5_3/tests/test_build_progress.py."""
 from contextlib import redirect_stderr, redirect_stdout
 import io

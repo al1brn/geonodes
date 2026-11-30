@@ -2179,6 +2179,7 @@ class Node:
         include     : list =  None,
         exclude     : list  = [],
         panel       : str = "",
+        reuse       : bool = True,
         ):
         """ Link input sockets from another node
 
@@ -2238,7 +2239,10 @@ class Node:
             path = ItemPath(from_panel) + name
             copy_interface_properties = False
 
-            out_socket = from_node.socket_by_name('OUTPUT', path, SocketType(in_socket).type, halt=False)
+            if reuse:
+                out_socket = from_node.socket_by_name('OUTPUT', path, SocketType(in_socket).type, halt=False)
+            else:
+                out_socket = None
 
             if out_socket is None:
                 if from_node._has_dyn_out:

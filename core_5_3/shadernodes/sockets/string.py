@@ -1,4 +1,14 @@
-"""Handwritten shadernodes specialization of String."""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.shadernodes.sockets.string
+# Description: Handwritten String socket specialization for Shader Nodes.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
+"""Handwritten String socket specialization for Shader Nodes."""
+
 from ...root.string import String as RootString
 
 

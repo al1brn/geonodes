@@ -1,46 +1,24 @@
-from ...environment import EnvironmentType
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.geonodes.domains.domain
+# Description: Shared geometry-domain selection, attributes and operations.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Shared geometry-domain selection, attributes and operations.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : domain_class
-------------------
-- Root class for actual domains
-
-This class shares the same root as geometry with implements the node cache
-and the selection mechanisms
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
 """
+
+from ...environment import EnvironmentType
 
 __author__ = "Alain Bernard"
 __email__  = "lesideesfroides@gmail.com"
 __copyright__ = "Copyright (c) 2025, Alain Bernard"
 __license__ = "GNU GPL V3"
-__version__ = "3.0.0"
-__blender_version__ = "4.3.0"
 
 
 import bpy

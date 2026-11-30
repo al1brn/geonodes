@@ -20,6 +20,7 @@ def main():
     folder = Path(__file__).resolve().parent
     load_generator = runpy.run_path(str(folder / 'regenerate_core.py'))['load_generator']
     generator = load_generator()
+    generator.reload_generator()
     destination = generator.target_core()
     old_config, old_version = generator.core_configuration(destination)
     generate = import_module(generator.__name__ + '.generate')

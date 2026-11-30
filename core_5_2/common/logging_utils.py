@@ -5,6 +5,14 @@ import re
 import sys
 
 
+def bold(text):
+    """Emphasize console text using the same terminal rules as diagnostics."""
+    if (sys.stdout.isatty() and os.environ.get('TERM') != 'dumb'
+            and 'NO_COLOR' not in os.environ):
+        return '\033[1m' + text + '\033[0m'
+    return text
+
+
 class ConsoleFormatter(logging.Formatter):
     def format(self, record):
         color = (sys.stderr.isatty() and os.environ.get('TERM') != 'dumb'

@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_package_builds
+# Description: Regression tests for package builds.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run with Blender --background --python core_5_3/tests/test_package_builds.py."""
 from pathlib import Path
 import sys
@@ -17,6 +26,65 @@ class PackageBuildTest(unittest.TestCase):
             for item in list(collection):
                 if item.name.startswith('Builder Session'):
                     collection.remove(item)
+
+    def test_material_call_builds_once_and_returns_name(self):
+        calls = []
+
+        class Project(Package):
+            prefix = 'Builder Session'
+
+            @shader()
+            def material():
+                calls.append('material')
+                from geonodes.core_5_3 import Shader
+                Shader.Diffuse().out()
+
+            @shader(prefix=False, name='Builder Session Plain')
+            def plain():
+                from geonodes.core_5_3 import Shader
+                Shader.Diffuse().out()
+
+        self.assertEqual(Project.material(), 'Builder Session Material')
+        material = bpy.data.materials['Builder Session Material']
+        self.assertEqual(Project.material(), material.name)
+        self.assertEqual(calls, ['material'])
+        self.assertEqual(Project.plain(), 'Builder Session Plain')
+
+        @modifier('Builder Session Material Consumer')
+        def consumer():
+            mesh = Mesh.Cube()
+            mesh.faces.material = Project.material()
+            mesh.out()
+
+        consumer.build()
+        self.assertEqual(calls, ['material'])
+        tree = bpy.data.node_groups[consumer.full_name]
+        node = next(n for n in tree.nodes if n.bl_idname == 'GeometryNodeSetMaterial')
+        self.assertEqual(node.inputs['Material'].default_value, material)
+        consumer.build(full=True)
+        self.assertEqual(calls, ['material', 'material'])
+        with self.assertRaises(TypeError):
+            Project.material(color='Red')
+
+    def test_optional_package_prefix(self):
+        for decorator in (group, modifier, shader, tool):
+            with self.subTest(decorator=decorator.__name__):
+                class Project(Package):
+                    prefix = 'Builder Session Project'
+
+                    @decorator('Result')
+                    def normal():
+                        pass
+
+                    @decorator('Result', prefix=False)
+                    def plain():
+                        pass
+
+                self.assertEqual(Project.normal.full_name, 'Builder Session Project Result')
+                self.assertEqual(Project.plain.full_name, 'Result')
+                package = Package('Test', prefix='Builder Session Project')
+                builder = package._register(decorator('Result', prefix=False))(lambda: None)
+                self.assertEqual(builder.full_name, 'Result')
 
     def test_static_package_and_symbolic_inputs(self):
         calls = []

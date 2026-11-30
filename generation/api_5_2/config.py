@@ -491,6 +491,7 @@ PROPERTIES = {
 # ---------------------------------------------------------------------------
 
 STATIC_IMPLEMENTATION_ONLY = [
+    'GeometryNodeIndexSwitch',
 
     # Manual implementation
 

@@ -1,7 +1,7 @@
 """Run in Blender to regenerate core_<major>_<minor>; other versions remain intact."""
 
 import sys
-from importlib import import_module
+from importlib import import_module, reload
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType
@@ -32,12 +32,13 @@ def load_generator():
         package.__spec__.submodule_search_locations = package.__path__
         sys.modules['geonodes'] = package
 
-    return import_module(generator_name)
+    return reload(import_module(generator_name))
 
 
 def main():
     """Overwrite only the API named for this Blender major/minor release."""
     generator = load_generator()
+    generator.reload_generator()
     destination = generator.target_core()
     generate = import_module(generator.__name__ + '.generate')
     gen_config = import_module(generator.__name__ + '.gen_config')

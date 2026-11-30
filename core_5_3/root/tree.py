@@ -1,57 +1,22 @@
-"""
-This file is part of the geonodes distribution (https://github.com/al1brn/geonodes).
-Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root.tree
+# Description: Node-tree construction contexts, layouts and interface panels.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2025 Alain Bernard.
+# ==================================================================================================
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, version 3.
-
-This program is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+"""Node-tree construction contexts, layouts and interface panels.
 
 $ DOC transparent
-
------------------------------------------------------
-Scripting Geometry Nodes
------------------------------------------------------
-
-module : treeclass
-------------------
-- Tree: the tree currently edited
-- Node: base class to create a node
-
-Note that to ease the scripting, nodes are created without refering explicity to a tree,
-but get the tree in a stack of trees as the 'current tree'.
-
-At creation time, Trees a psuh on top of a stack. current_tree allows to get
-the current edited tree.
-
-In addition, other classes are implemented:
-- Layout        : Creates a Frame where the new nodes are placed into
-- Panel         : Current panel into which placing the input and output nodes
-- Group         : Node Group creation
-- G             : An advanced feature to expose Groups as python methods
-
-updates
--------
-- creation : 2024/07/23
-- update :   2024/09/04
-- update :   2025/01/12
-- update :   2025/01/18 # G as dynamic class
-- update :   2025/03/27 # Blender 4.4 : panels can be nested
 """
 
 __author__ = "Alain Bernard"
 __email__  = "lesideesfroides@gmail.com"
 __copyright__ = "Copyright (c) 2025, Alain Bernard"
 __license__ = "GNU GPL V3"
-__version__ = "3.0.1"
-__blender_version__ = "4.3.0"
 
 import numpy as np
 import bpy
@@ -59,6 +24,7 @@ from time import perf_counter
 
 from ..common.scripterror import NodeError
 from ..common.buildprogress import BuildProgress
+from ..common.logging_utils import bold
 from ..kernel.colors import SysColor
 from ..common import treearrange as treearrange
 from .. import constants
@@ -774,7 +740,7 @@ class Tree:
 
         # Stats
         if self._btree.bl_idname == 'ShaderNodeTree' and self._material is not None:
-            name = f"Material '{self._material.name}'"
+            name = f"Material '{bold(self._material.name)}'"
         else:
             if self._btree.bl_idname == 'ShaderNodeTree':
                 kind = 'Shader Group'
@@ -783,7 +749,7 @@ class Tree:
                         'Group' if self._is_group else 'Modifier')
             else:
                 kind = 'Tree'
-            name = f"{kind} '{self._btree.name}'"
+            name = f"{kind} '{bold(self._btree.name)}'"
         
         elapsed = perf_counter() - self._build_started
         summary = (f"{name} built: {self._str_stats}, warnings: {warnings}, "

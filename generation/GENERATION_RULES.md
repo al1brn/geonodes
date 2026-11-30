@@ -5,7 +5,7 @@ Référence de maintenance : décrire ici les règles effectivement appliquées 
 Procédure opératoire : [préparation, dimensions, génération et comparaison des versions](../doc/generation.md).
 
 - **Configuration manuelle centralisée**
-  - Le kernel du core cible définit `TREE_TYPES`, la correspondance `TREE_MODULES` vers les dossiers produits, les listes de classes (`GEOMETRY_CLASSES`, `DOMAIN_CLASSES`, `ATTRIBUTE_CLASSES`, `POINT_DOMAIN_CLASSES`) et les descriptions manuelles de types/sockets (`PYTHON_TYPES`, `DATA_TYPE_HOMONYMS`, `SOCKET_SHAPES`). Les descriptions d’implémentation sont dans `generation/api_<majeur>_<mineur>/config.py`.
+  - Le kernel source de `generation/api_<majeur>_<mineur>/kernel` définit `TREE_TYPES`, la correspondance `TREE_MODULES` vers les dossiers produits, les listes de classes (`GEOMETRY_CLASSES`, `DOMAIN_CLASSES`, `ATTRIBUTE_CLASSES`, `POINT_DOMAIN_CLASSES`) et les descriptions manuelles de types/sockets (`PYTHON_TYPES`, `DATA_TYPE_HOMONYMS`, `SOCKET_SHAPES`). Les descriptions d’implémentation sont dans `generation/api_<majeur>_<mineur>/config.py`.
   - `output`, `generate`, `TreeClass` et `gen_config` consultent ces définitions ; `ENVIRONMENTS`, `GEOMETRIES`, `POINT_DOMAINS` et la seconde déclaration de `TREE_TYPES` sont supprimés du générateur.
   - `gen_config.INPUT_SOCKETS_PROPS` est une copie de travail enrichie par Blender, reconstruite depuis `config` à chaque `build`. Les tables manuelles ne sont pas modifiées par l'introspection. Les tables automatiques restent construites et exportées par `gen_config`.
 
@@ -434,12 +434,31 @@ Procédure opératoire : [préparation, dimensions, génération et comparaison 
   - `create_api.py` génère l'API, écrit sa configuration et compare avec un snapshot de l'ancienne configuration du dossier cible. `regenerate_core.py` régénère la destination courante sans comparaison. Leur chargement indépendant du package public permet de préparer une API qui n'est pas encore importable.
 
 - **Isolation des données et du kernel par version**
-  - `core_<majeur>_<mineur>/kernel` contient les types, utilitaires et couleurs utilisés par cette API. Les imports du core sont relatifs à ce kernel ; aucun kernel commun à la racine n'est conservé.
+  - `generation/api_<majeur>_<mineur>/kernel` est la source de référence des types, utilitaires et couleurs. La génération le copie tel quel dans `core_<majeur>_<mineur>/kernel`, dont les imports restent relatifs. Ne pas modifier cette copie publiée ; aucun kernel commun à la racine n’est conservé.
   - `generation/api_<majeur>_<mineur>/config.py` contient les descriptions manuelles des implémentations et exclusions, et `node_dims.py` les dimensions mesurées. Le moteur reste commun dans `generation`.
-  - `generation.context` sélectionne ces modules selon `bpy.app.version`, puis charge le kernel du core cible sous un nom privé du générateur. Ce chargement ne passe pas par le `__init__.py` de l'API et permet de préparer un core encore incomplet. Des descriptions ou un kernel absents provoquent une erreur explicite.
+  - `generation.context` importe directement les modules `config`, `node_dims` et `kernel` du package `generation.api_<majeur>_<mineur>` sélectionné selon `bpy.app.version`. Aucun chargement spécial ni lecture du kernel du core cible n’est nécessaire. Le générateur peut lire ses données même si le core est absent ou incomplet ; le dossier du core reste requis au moment du rendu et de l’écriture.
   - Les imports publics `from geonodes.generation import config, node_dims, kernel` retournent les modules de la version sélectionnée. Les imports internes du moteur passent par `context` ; aucun dictionnaire de version n'est dupliqué dans le moteur.
   - L'étape 2 du `.blend` écrit les dimensions dans `generation/api_<majeur>_<mineur>/node_dims.py`, sans importer geonodes. `generate()` recharge ce module avant introspection ; `NodeInfo` consulte le module, afin de ne pas conserver une ancienne copie du dictionnaire après l'étape 1.
-  - Pour préparer une version, copier à la fois un core existant et son dossier `generation/api_*`. Les modifications des descriptions et du kernel restent alors propres à cette version. Redémarrer Blender après modification du kernel ou des descriptions du générateur.
+  - Pour préparer une version, copier à la fois un core existant et son dossier `generation/api_*`. Les modifications des descriptions et du kernel restent alors propres à cette version. Les descriptions et les modules de types/utilitaires du kernel source sont rechargés au lancement de Create API. Redémarrer Blender pour tester la nouvelle API publiée.
 
 - **Descriptions supplémentaires Blender 5.2**
   - Dans `api_5_2/config.py`, les variantes supplémentaires de `Switch` et les propriétés de `Special Characters` appartiennent à `GeometryNodeTree`, pas à `common` : ces nœuds ne sont pas disponibles dans les Shader Nodes de Blender 5.2. Les descriptions ordinaires et le générateur standard restent inchangés ; les descriptions 5.3 restent dans leur propre dossier.
+
+- **Retour typé des constructeurs de shaders**
+  - Les constructeurs inférés à partir d'une première sortie `SHADER` et d'une première entrée non shader utilisent `return_kind='cls'` dans leur description ordinaire. Le générateur standard renvoie `cls(node._out)`, afin de conserver notamment `VolumeShader` au lieu du wrapper générique `Shader`. Les remplacements explicites gardent leur priorité.
+
+- **Cycle édition / génération sans redémarrage**
+  - `create_api.py` et `regenerate_core.py` appellent `reload_generator()` avant la collecte. Le bootstrap recharge aussi le module racine du générateur pour rendre cette opération disponible dans une session déjà ouverte.
+  - La configuration et les dimensions de la version courante sont rechargées, puis `context` et les modules consommateurs dans l'ordre de leurs dépendances. Cela rafraîchit les valeurs importées directement et les classes du générateur, pas seulement l'objet module de configuration.
+  - Les caches bytecode des modules concernés sont supprimés avant rechargement pour prendre en compte une modification de même taille et de même horodatage à la seconde. Une configuration invalide arrête l'opération avant génération et écriture.
+  - L'API et le kernel déjà chargés pour l'exécution ne sont pas rechargés. Le cycle modifier `config.py`, générer et comparer ne demande plus de redémarrage ; tester les nouvelles classes exécutables et leur kernel publié exige toujours une session fraîche.
+
+- **En-têtes des modules**
+  - `headers.module_header()` fournit le nom qualifié du module, une description, la famille/version Blender, la date de mise à jour et l'identifiant de licence. La provenance et l'horodatage de génération sont ajoutés lorsqu'ils sont connus ; les informations historiques ne sont pas présentées comme une nouvelle génération.
+  - Le rendu standard applique cet en-tête à tous les fichiers produits, y compris `__init__.py`, `cross_reference.py` et `type_aliases.py`. `gen_config.write_file()` utilise le même format. L'étape 2 du `.blend` appelle ce formateur sans importer geonodes.
+  - L'harmonisation du 25 novembre 2026 concerne `core_5_3` et `generation/api_5_3`. Les modules de l'API 5.2 ne sont pas modifiés. Les métadonnées locales obsolètes `__version__ = "3.0.0"` et `__blender_version__ = "4.3.0"` sont retirées de 5.3 ; sa version de package reste définie dans `core_5_3/__init__.py`.
+
+- **Publication du kernel**
+  - `write_files()` termine la validation de tous les environnements avant de publier le kernel et les modules générés. `publish_kernel()` copie le dossier source sans transformation, en excluant `__pycache__`, `.pyc` et `.pyo`.
+  - La copie est préparée et ses sources Python compilées dans un dossier temporaire avant remplacement de la copie publiée. Les fichiers devenus obsolètes sont retirés avec l'ancien dossier. Un échec de préparation conserve le kernel publié précédent. `generate(write=False)` ne publie aucun fichier ni kernel.
+  - Le rechargement du générateur rafraîchit `kernel.constants`, `kernel.utils`, puis les exports du package kernel avant ses consommateurs. Le kernel de l'API déjà chargée en mémoire reste indépendant et inchangé jusqu'au redémarrage.

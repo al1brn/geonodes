@@ -378,8 +378,10 @@ package. A missing package raises an error, with no fallback to another version.
 Guides: docs/getting_started/modifiers_groups.md, packages.md, migration.md,
 shaders.md. Full builder reference: docs/api/builders.md.
 
-Versioned generation data: generation/api_5_3/config.py and node_dims.py.
-Each core contains its own kernel (for example core_5_3/kernel/). There is no
-shared root kernel. generation.context selects descriptions, dimensions and
-kernel for the running Blender major/minor version without initializing the
-core API. Copy both the core and generation/api_* directories for a new version.
+Versioned generation data: generation/api_5_3/config.py, node_dims.py and kernel/.
+The kernel in generation/api_<major>_<minor>/kernel/ is the source of truth.
+Generation copies it unchanged into core_<major>_<minor>/kernel/, excluding
+Python caches and replacing obsolete files. Never edit the published kernel.
+generation.context imports source data directly; it does not read the output
+API to load a kernel. Runtime APIs remain independent of generation/.
+Copy both the core and generation/api_* directories for a new version.

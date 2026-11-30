@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.root
+# Description: Shared __init__ socket root and handwritten operations.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Shared handwritten roots, exported lazily to avoid import cycles."""
 from importlib import import_module
 

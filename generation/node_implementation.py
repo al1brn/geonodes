@@ -341,6 +341,7 @@ class NodeImplementation:
                         category = "Shader",
                         class_name = first_output.class_name,
                         method_name = method_name,
+                        return_kind = 'cls',
                         rules = "Shader constructor",
                     ).overrides(over_spec)
 

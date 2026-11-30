@@ -15,8 +15,9 @@ Les descriptions et les dimensions se trouvent dans `generation/api_<majeur>_<mi
 
 Copier une API existante vers le dossier de la nouvelle version, par exemple
 `core_5_3` vers `core_5_4`. Copier aussi `generation/api_5_3` vers
-`generation/api_5_4` : ce dossier contient `config.py` et `node_dims.py`.
-Le kernel est inclus dans la copie du core. Mettre à jour `__version__` dans le nouvel
+`generation/api_5_4` : ce dossier contient `config.py`, `node_dims.py` et le dossier `kernel/`.
+Le kernel de référence est inclus dans `generation/api_5_4/kernel`. Celui du
+core est une copie publiée, remplacée automatiquement à la génération. Mettre à jour `__version__` dans le nouvel
 `__init__.py`. Garder la configuration précédente pour la comparaison jusqu'à
 la génération. Ne pas toucher au dossier de la version publiée.
 
@@ -28,7 +29,7 @@ En particulier, une API 5.2 doit encore être générée et testée séparément
 
 Dans `generation/gen API.blend`, utiliser le texte **Step 1 - New Sockets**.
 Examiner Geometry Nodes et Shader Nodes. Compléter les types dans
-`core_<majeur>_<mineur>/kernel/constants.py`, les classes racines, spécialisations et registres du
+`generation/api_<majeur>_<mineur>/kernel/constants.py`, les classes racines, spécialisations et registres du
 nouveau dossier de version. Les tables de sockets sont générées automatiquement.
 
 ## Étape 2 — Mesurer les nœuds
@@ -94,7 +95,7 @@ sont dans [GENERATION_RULES.md](../generation/GENERATION_RULES.md).
 ```text
 geonodes/
 ├── core_5_3/
-│   ├── kernel/
+│   ├── kernel/                 # copie publiée, ne pas modifier
 │   ├── root/
 │   ├── common/
 │   ├── geonodes/
@@ -104,14 +105,17 @@ geonodes/
     ├── generate.py
     └── api_5_3/
         ├── config.py
-        └── node_dims.py
+        ├── node_dims.py
+        └── kernel/             # source de référence
 ```
 
-Le moteur charge le kernel et les descriptions de la version ciblée sans
-initialiser l'API publique de ce core. Les deux dossiers doivent donc exister
-avant de démarrer le parcours des nœuds. Le kernel n'est plus partagé entre les
-versions. Le moteur reste commun et doit être validé dans chaque Blender pris
-en charge.
+Le moteur importe le kernel et les descriptions depuis `generation/api_*`,
+sans lire le kernel du core ni initialiser son API. Les données de génération doivent
+exister avant le parcours des nœuds ; le dossier du core avec ses classes
+manuscrites reste nécessaire pour le rendu. Le kernel source est copié tel quel
+dans le core après validation, sans caches Python ni fichiers obsolètes.
+L'API publiée reste autonome et ne dépend pas du dossier `generation`.
+Le moteur commun doit toujours être validé dans chaque Blender pris en charge.
 
 ### Headers des nœuds ajoutés
 
@@ -135,3 +139,15 @@ inserted` s'ils sont insérés avant un argument existant. Les noms et leur ordr
 sont analysés par AST, sans évaluer annotations ou valeurs par défaut.
 Suppressions, réordonnancements et modifications des défauts ne sont pas
 présentés à tort comme des ajouts ; les signatures complètes restent affichées.
+
+## Modifier la configuration et régénérer dans la même session
+
+Après modification de `generation/api_<majeur>_<mineur>/config.py`, relancer
+**Step 3 - Create API** suffit : le script recharge la configuration, les
+dimensions et les modules consommateurs du générateur, puis génère et compare.
+Il n'est plus nécessaire de redémarrer Blender entre deux ajustements de ces
+descriptions. Une erreur de syntaxe est signalée avant écriture de l'API.
+
+Ce rechargement conserve l'API exécutée en mémoire. Redémarrer Blender pour
+tester les nouvelles classes générées et leur kernel publié. Les modifications
+du kernel source sont prises en compte par le prochain lancement de Create API.

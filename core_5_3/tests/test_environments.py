@@ -1,3 +1,12 @@
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.tests.test_environments
+# Description: Regression tests for environments.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
 """Run in Blender: blender --background --python core_5_3/tests/test_environments.py."""
 import contextlib
 import importlib.util

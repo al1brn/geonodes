@@ -1,4 +1,14 @@
-"""Handwritten shadernodes specialization of VolumeShader."""
+# ==================================================================================================
+# geonodes
+# Module: geonodes.core_5_3.shadernodes.sockets.volumeshader
+# Description: Handwritten VolumeShader socket specialization for Shader Nodes.
+# Blender: 5.3.x
+# Updated: 2026-11-25
+# SPDX-License-Identifier: GPL-3.0-only
+# ==================================================================================================
+
+"""Handwritten VolumeShader socket specialization for Shader Nodes."""
+
 from ...root.shader import VolumeShader as RootVolumeShader
 
 
