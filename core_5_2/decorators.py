@@ -15,13 +15,12 @@ preserves existing trees unless reconstruction is requested.
 Call the decorated object inside a tree to insert a Group node using the same
 socket interface as G(). Existing trees are preserved without executing the
 builder when rebuild is false; missing trees are always built. Outputs still
-use socket.out(). Material builders support .build() only. When a tree is built,
-the construction function's nonempty docstring becomes a Comment node.
+use socket.out(). Material builders support .build() only. Function docstrings
+remain Python documentation; Blender 5.2 does not support Comment nodes.
 """
 
 from functools import update_wrapper
-from inspect import getdoc, signature, Parameter
-from math import isfinite
+from inspect import signature, Parameter
 from contextlib import contextmanager
 from copy import copy
 from typing import get_type_hints
@@ -30,7 +29,7 @@ import bpy
 from .geonodes import GeoNodes
 from .shadernodes import ShaderNodes
 from .root.tree import Tree
-from .root.node import G, Node
+from .root.node import G
 from .common.scripterror import NodeError
 from .common.utils import snake_case, get_socket_class
 from .common.sockettype import SocketType
@@ -57,36 +56,6 @@ def _build_session(full):
     finally:
         session['full'] = previous_full
         _TreeBuilder._session = previous
-
-
-def _comment_docstring(function):
-    """Extract comment text, appearance and arrangement metadata."""
-    doc = getdoc(function)
-    if not doc:
-        return '', None, None, 'left', 'outer_top'
-    color = None
-    width = None
-    horizontal = 'left'
-    vertical = 'outer_top'
-    lines = []
-    for line in doc.splitlines():
-        if line.strip().startswith(':color:'):
-            color = line.strip()[len(':color:'):].strip()
-        elif line.strip().startswith(':width:'):
-            value = line.strip()[len(':width:'):].strip()
-            try:
-                width = float(value)
-            except ValueError:
-                raise ValueError(f'{function.__qualname__}: :width: expects a positive number, got {value!r}.') from None
-            if not isfinite(width) or width <= 0:
-                raise ValueError(f'{function.__qualname__}: :width: expects a positive number, got {value!r}.')
-        elif line.strip().startswith(':horizontal:'):
-            horizontal = line.strip()[len(':horizontal:'):].strip()
-        elif line.strip().startswith(':vertical:'):
-            vertical = line.strip()[len(':vertical:'):].strip()
-        else:
-            lines.append(line)
-    return '\n'.join(lines).strip('\n'), color, width, horizontal, vertical
 
 
 class _TreeBuilder:
@@ -189,14 +158,6 @@ class _TreeBuilder:
                 context = self.tree_class(name, is_group=self.is_group, **options)
             with context as tree:
                 if tree._rebuild:
-                    doc, color, width, horizontal, vertical = _comment_docstring(self.function)
-                    if doc and doc.strip():
-                        comment = Node('Comment', text=doc)
-                        if color is not None:
-                            comment._color = color
-                        if width is not None:
-                            comment._node_width = width
-                        comment._set_arrange(horizontal=horizontal, vertical=vertical)
                     args, kwargs = self._build_inputs()
                     result = self.function(*args, **kwargs)
             session['built'].add(key)

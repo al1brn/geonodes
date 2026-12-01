@@ -6,7 +6,7 @@ import unittest
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from geonodes.core_5_2 import GeoNodes, nd
+from geonodes.core_5_2 import GeoNodes, Node
 
 
 class NodeArrangeHintsTest(unittest.TestCase):
@@ -17,7 +17,7 @@ class NodeArrangeHintsTest(unittest.TestCase):
 
     def test_properties_and_chaining(self):
         with GeoNodes('Arrange hints test'):
-            node = nd.comment('A comment')
+            node = Node('Math')
             self.assertIs(node._custom_property('test_value', 42), node)
             self.assertEqual(node._bnode['test_value'], 42)
             node._custom_property('test_value', 7)

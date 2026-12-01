@@ -204,7 +204,8 @@ class NodeArguments:
         typing = node_param.typing
         if isinstance(typing, list):
             typing = (type_aliases.literal(typing, prefix=f'T_{name.upper()}')
-                      if type_aliases is not None else
+                      if type_aliases is not None and name in {
+                          'data_type', 'input_type', 'structure_type', 'operation'} else
                       'Literal[' + ', '.join(repr(v) for v in typing) + ']')
         self.set_param_keyword(ui_name, f": {typing}" if typing else "", repr(node_param.value),
                                is_enum=node_param.param_type in ('ENUM', 'ENUM_FLAG'))
@@ -216,7 +217,7 @@ class NodeArguments:
         else:
             value_type = node_param.param_type
 
-        self.set_args_doc(name, value_type, node_param.value, f"Node parameter '{node_param.name}'")
+        self.set_args_doc(ui_name, value_type, node_param.value, f"Node parameter '{node_param.name}'")
 
         return name
 

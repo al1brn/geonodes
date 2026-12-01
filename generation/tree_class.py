@@ -642,7 +642,7 @@ class TreeClass:
                                 self_socket = sock_name
                             else:
                                 if sock_name != in_socket and not (sg == 'setter' and sock_name == 'Selection'):
-                                    fixed_sockets[sock_name] = None
+                                    fixed_sockets.setdefault(sock_name, None)
                             names_err.append(sock_name)
 
                         if self_socket is None:

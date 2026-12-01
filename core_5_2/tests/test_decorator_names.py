@@ -105,10 +105,10 @@ class DecoratorNamesTest(unittest.TestCase):
         self.assertFalse(tree.is_mode_object)
         self.assertFalse(tree.is_type_mesh)
         self.assertTrue(tree.is_type_curve)
-        self.assertEqual([n.text for n in tree.nodes if n.bl_idname == 'NodeComment'], ['A test tool.'])
+        self.assertFalse(any(n.bl_idname == 'NodeComment' for n in tree.nodes))
         package._build()
         self.assertEqual(len(built), 5)
-        self.assertEqual(make_tool.options['prefix'], 'Decorator Names Test')
+        self.assertEqual(make_tool._effective_prefix, 'Decorator Names Test')
 
 
 if __name__ == '__main__':

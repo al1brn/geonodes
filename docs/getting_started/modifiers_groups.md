@@ -153,7 +153,9 @@ Blender's tool workflow rather than the modifier stack.
 
 ## Documentation in the node editor
 
-A nonempty function docstring creates a Comment node when the tree is built.
+In Blender 5.3, a nonempty function docstring creates a Comment node when the
+tree is built. Blender 5.2 keeps docstrings as Python documentation and does
+not create Comment nodes or interpret their appearance directives.
 Optional directives configure that comment and are removed from its text:
 
 ```python

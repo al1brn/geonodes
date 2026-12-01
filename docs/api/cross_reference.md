@@ -3495,7 +3495,6 @@ Blender identifier: `GeometryNodeMeshBoolean`
 
 ### Mesh
 
-- `Mesh.boolean(self, *mesh: Mesh, self_intersection: Boolean=None, hole_tolerant: Boolean=None, operation: T_OPERATION_6='DIFFERENCE', solver: T_SOLVER_1='FLOAT')` — method; returns `OUT`.
 - `Mesh.intersect(self, *mesh: Mesh, self_intersection: Boolean=None, hole_tolerant: Boolean=None, solver: T_SOLVER_1='FLOAT')` — method; returns `OUT`.
 - `Mesh.union(self, *mesh: Mesh, self_intersection: Boolean=None, hole_tolerant: Boolean=None, solver: T_SOLVER_1='FLOAT')` — method; returns `OUT`.
 - `Mesh.difference(self, *mesh_2: Mesh, self_intersection: Boolean=None, hole_tolerant: Boolean=None, solver: T_SOLVER_1='FLOAT')` — method; returns `OUT`.

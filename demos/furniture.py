@@ -31,11 +31,11 @@ FLAT_PANEL = PANEL | FLAT
 
 STANDARD_DIMENSIONS = (
     ("Depth", 0.6, "Default exterior depth of an element."),
-    ("Height", 0.72, "Default exterior height of an element."),
     ("Width Narrow", 0.3, "Exterior width used for narrow elements."),
     ("Width", 0.6, "Default exterior width of an element."),
     ("Width Large", 0.9, "Exterior width used for wide elements."),
     ("Height Small", 0.36, "Exterior height used for short elements."),
+    ("Height", 0.72, "Default exterior height of an element."),
     ("Height Large", 1.2, "Exterior height used for tall elements."),
     ("Desk Level", 0.75, "Level above the floor of the finished desk surface."),
     ("Top Level", 0.9, "Level above the floor of the finished worktop surface."),
@@ -636,10 +636,10 @@ class Resources(Package):
         contexts = {
             "Pos X": ("Back", "Front"),
             "Pos Y": ("Left",),
-            "Pos Z": ("Ground", "Plinth Level", "Desk Level", "Top Level", "Upper Base Level"),
+            "Pos Z": ("Ground", "Plinth Level", "Height Small", "Height", "Height Large", "Desk Level", "Top Level", "Upper Base Level"),
             "Dim X": ("Depth", "Plinth Setback", "Shelf Setback", "Back Setback", "Margin"),
             "Dim Y": ("Width Narrow", "Width", "Width Large", "Margin"),
-            "Dim Z": ("Height Small", "Height", "Height Large", "Margin"),
+            "Dim Z": ("Height Small", "Height", "Height Large", "Margin", "Desk Level", "Top Level", "Upper Base Level"),
         }
         all_options = tuple(dict.fromkeys(
             [name for name, _, _ in STANDARD_DIMENSIONS]
@@ -1154,7 +1154,10 @@ class Build(Package):
         source = obj.info().geometry
         with Panel("Placement"):
             origin = Vector(0, "Origin", tip="Position of the assembly's local origin.")
-            rotation = Rotation(0, "Rotation", tip="Orientation of the assembly's local X, Y and Z axes.")
+            #rotation = Rotation(0, "Rotation", tip="Orientation of the assembly's local X, Y and Z axes.")
+            rot_z = Float.Angle(0, "Rotation", tip="Orientation of the assembly.")
+            rotation = Rotation((0, 0, rot_z))
+
         with Panel("Display"):
             show_cotes = Boolean(True, "Show Cotes", tip="Show the assembly's dimensions.")
             show_cotes_x = Boolean(True, "Show Cotes X", tip="Show dimensions measured along the Assembly local X axis.")
@@ -1399,6 +1402,11 @@ class Build(Package):
         res_bundle = Bundle(None, "Resources")
 
         with Panel("Elevation"):
+            top = Boolean.MenuSwitch(
+                {"Bottom": False, "Top": True},
+                menu=Input("Side", default="Bottom", expanded=True,
+                    tip="Select the edge positioned by the elevation value."),
+                default_menu="Bottom")
             use_element = Boolean.MenuSwitch(
                 {"Value": False, "Element": True},
                 menu=Input("Pos", default="Value", optional_label=True, expanded=True),
@@ -1413,6 +1421,7 @@ class Build(Package):
             node = Build._block_info(obj.info().geometry).node
             element_value = factor.interpolate(node.bottom, node.top) + offset
             Float.Switch(use_element, value, element_value).out()
+            top.out("Top")
 
     # ===========================================================================
     # Ask for dimenions
@@ -1494,7 +1503,8 @@ class Build(Package):
     @group()
     def _height_entry():
         res_bundle = Bundle(None, "Resources")
-        bottom = Float.Distance(0.0, "Bottom")
+        elevation = Float.Distance(0.0, "Elevation")
+        top = Boolean(False, "Top")
 
         with Panel("Height"):
             use_target = Boolean.MenuSwitch(
@@ -1515,10 +1525,12 @@ class Build(Package):
             factor = Float.Factor(1, "Bottom-Top", 0, 1)
             offset = Float.Input("Offset", panel="Height")
             node = Build._block_info(obj.info().geometry).node
-            value = Float.Switch(use_target, dim_, pos_ - bottom)
+            target_height = Float.Switch(top, pos_ - elevation, elevation - pos_)
+            value = Float.Switch(use_target, dim_, target_height)
             element_value = Float.Switch(
                 use_target, node.height,
-                factor.interpolate(node.bottom, node.top) - bottom,
+                Float.Switch(top, factor.interpolate(node.bottom, node.top) - elevation,
+                             elevation - factor.interpolate(node.bottom, node.top)),
             ) + offset
             Float.Switch(use_element, value, element_value).out()
 
@@ -1533,7 +1545,8 @@ class Build(Package):
         :width: 600
 
         - Define position and dimensions with absolute values or references to existing blocks.
-        - Lateral selects Left or Right; stored block positions remain the minimum corner.
+        - Lateral selects Left/Right and Elevation selects Bottom/Top.
+        - Stored block positions remain the minimum corner.
         - Outer and Inner bounds are identical: no panels occupy the block.
         - The preview displays the block edges; the Assembly supplies resources, placement and display settings.
         """
@@ -1547,15 +1560,17 @@ class Build(Package):
             pos_y = Build._left_entry(res_bundle).link_inputs()
             right = pos_y.node.right
             pos_z = Build._bottom_entry(res_bundle).link_inputs()
+            top = pos_z.node.top
 
         with Layout("Size"):
             depth = Build._depth_entry(res_bundle, pos_x).link_inputs()
             width = Build._width_entry(res_bundle, pos_y, right=right).link_inputs()
-            height = Build._height_entry(res_bundle, pos_z).link_inputs()
+            height = Build._height_entry(res_bundle, pos_z, top=top).link_inputs()
 
         with Layout("Create the block"):
             left = Float.Switch(right, pos_y, pos_y - width)
-            position = Vector((pos_x, left, pos_z))
+            bottom = Float.Switch(top, pos_z, pos_z - height)
+            position = Vector((pos_x, left, bottom))
             size = Vector((depth, width, height))
 
             geo = Mesh.Cube(size=size).transform(translation=position + size.scale(0.5))
@@ -1599,7 +1614,7 @@ class Build(Package):
             board_name = String("Board", "Board")
             board = res_bundle["Board_" + board_name, Bundle]
 
-            board.exists.bnot() and (board_name.length() != 0).warning("Board '" + board_name + "' not found.")
+            (board.exists.bnot() & (board_name.length() != 0)).warning("Board '" + board_name + "' not found.")
 
             thickness = board["Thickness", Float]
             material = board["Material", Material]            
@@ -1617,23 +1632,25 @@ class Build(Package):
             pos_y = Build._left_entry(res_bundle).link_inputs()
             right = pos_y.node.right
             pos_z = Build._bottom_entry(res_bundle).link_inputs()
+            top = pos_z.node.top
 
             thick_adjust = align_fac*thickness
             pos_x.switch(orient_idx.face, pos_x - thick_adjust)
             pos_y.switch(orient_idx.side, pos_y + Float.Switch(right, -thick_adjust, thick_adjust))
-            pos_z.switch(orient_idx.top, pos_z - thick_adjust)
+            pos_z.switch(orient_idx.top, pos_z + Float.Switch(top, -thick_adjust, thick_adjust))
 
         with Layout("Size"):
             depth = Build._depth_entry(res_bundle, pos_x).link_inputs()
             depth.switch(orient_idx==2, thickness)
             width = Build._width_entry(res_bundle, pos_y, right=right).link_inputs()
             width.switch(orient_idx==0, thickness)
-            height = Build._height_entry(res_bundle, pos_z).link_inputs()
+            height = Build._height_entry(res_bundle, pos_z, top=top).link_inputs()
             height.switch(orient_idx==1, thickness)
 
         with Layout("Create the block"):
             left = Float.Switch(right, pos_y, pos_y - width)
-            position = Vector((pos_x, left, pos_z))
+            bottom = Float.Switch(top, pos_z, pos_z - height)
+            position = Vector((pos_x, left, bottom))
             size = Vector((depth, width, height))
 
         panel = Resources._create_panel(

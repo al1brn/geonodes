@@ -532,7 +532,7 @@ class Node:
             menu_value = None
             for socket_values, python_name in ((named_sockets, False), (sockets, True)):
                 for name, value in socket_values.items():
-                    if name.lower() == 'menu':
+                    if name.lower() in ('menu', 'id_menu'):
                         menu_value = value
                         continue
                     self.set_input_socket(name, value, python_name=python_name)

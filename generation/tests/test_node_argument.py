@@ -17,6 +17,25 @@ from geonodes.generation.tree import Tree
 
 
 class NodeArgumentsTest(unittest.TestCase):
+    def test_only_selected_blender_parameters_use_literal_aliases(self):
+        values = ('FIRST_LONG_ENUM_VALUE', 'SECOND_LONG_ENUM_VALUE', 'THIRD_LONG_ENUM_VALUE')
+        for name in ('data_type', 'input_type', 'structure_type', 'operation',
+                     'domain', 'mode', 'solver', 'blend_type', 'shape'):
+            with self.subTest(parameter=name):
+                aliases = TypeAliases()
+                args = NodeArguments()
+                args.add_parameter(NodeParam(None, name, values[0], 'ENUM', enums=values), aliases)
+                header = args.get_header_source()
+                if name in ('data_type', 'input_type', 'structure_type', 'operation'):
+                    self.assertIn(f'T_{name.upper()}_1', header)
+                    self.assertEqual(len(aliases), 1)
+                else:
+                    self.assertIn('Literal[' + ', '.join(repr(v) for v in values) + ']', header)
+                    self.assertEqual(len(aliases), 0)
+                public_name = 'shape' if name == 'structure_type' else name
+                self.assertIn(public_name + ' :', args.get_doc_source())
+                self.assertIn(f'{name}={public_name}', args.get_node_call())
+
     def test_non_enum_parameters_precede_enums_without_changing_node_call_order(self):
         args = NodeArguments()
         args.set_socket_keyword('input_socket')
@@ -65,8 +84,8 @@ class NodeArgumentsTest(unittest.TestCase):
         env = {'Node': lambda *a, **kw: kw}
         exec(aliases.source + writer.source, env)
         env['method'](named_sockets={'A': 1}, B=2)
-        self.assertEqual(len(aliases), 1)
-        self.assertIn('mode: T_MODE_1', writer.source)
+        self.assertEqual(len(aliases), 0)
+        self.assertIn("mode: Literal['A', 'B']", writer.source)
 
     def generate(self, info, **options):
         source = NodeImplementation(info, type_aliases=TypeAliases())._gen_source_code(

@@ -49,7 +49,7 @@ class EnvironmentsTest(unittest.TestCase):
                 self.assertIs(type(a + v), type(v))
                 self.assertIs(type(a * v), type(v))
                 self.assertIs(type((3, 2, 1) - v), type(v))
-                method_name = 'mcompare' if factory is core.GeoNodes else 'compare'
+                method_name = 'math_compare' if factory is core.GeoNodes else 'compare'
                 result = getattr(a, method_name)(2, epsilon=.01)
                 self.assertIn(method_name, type(a).__dict__)
                 self.assertEqual(result._bsocket.node.bl_idname, 'ShaderNodeMath')
@@ -176,10 +176,10 @@ class EnvironmentsTest(unittest.TestCase):
         self.assertFalse(hasattr(core, 'snd'))
         with core.GeoNodes('Unified nd geometry'):
             self.assertIn('.geonodes.generated.static_nd', core.nd.mesh_line.__module__)
-            self.assertEqual(core.nd.mesh_line()._bnode.bl_idname, 'GeometryNodeMeshLine')
+            self.assertEqual(core.nd.mesh_line().node._bnode.bl_idname, 'GeometryNodeMeshLine')
             with core.ShaderNodes('Unified nd shader'):
                 self.assertIn('.shadernodes.generated.static_nd', core.nd.emission.__module__)
-                self.assertEqual(core.nd.emission()._bnode.bl_idname, 'ShaderNodeEmission')
+                self.assertEqual(core.nd.emission().node._bnode.bl_idname, 'ShaderNodeEmission')
                 self.assertFalse(hasattr(core.nd, 'mesh_line'))
             self.assertIn('.geonodes.generated.static_nd', core.nd.mesh_line.__module__)
 
@@ -240,8 +240,6 @@ class EnvironmentsTest(unittest.TestCase):
         import inspect
         with core.GeoNodes('Domain and type variants test'):
             mesh = core.Mesh.Cube()
-            self.assertIn('data_type', inspect.signature(mesh.sample_index).parameters)
-            self.assertIn('domain', inspect.signature(mesh.sample_index).parameters)
             for domain, expected in ((mesh.faces, 'FACE'), (mesh.edges, 'EDGE'), (mesh.points, 'POINT')):
                 self.assertNotIn('data_type', inspect.signature(domain.sample_index).parameters)
                 self.assertNotIn('domain', inspect.signature(domain.sample_index).parameters)
@@ -249,7 +247,7 @@ class EnvironmentsTest(unittest.TestCase):
                     result = domain.sample_index(value=value, index=0)
                     self.assertEqual(result._bsocket.node.domain, expected)
                     self.assertEqual(result._bsocket.node.data_type, data_type)
-            result = core.Face.EvaluateAtIndex(value=core.Vector((1, 2, 3)), index=0, data_type='FLOAT_VECTOR')
+            result = mesh.faces.evaluate_at_index(value=core.Vector((1, 2, 3)), index=0)
             self.assertEqual(result._bsocket.node.domain, 'FACE')
             self.assertEqual(result._bsocket.node.data_type, 'FLOAT_VECTOR')
             self.assertIn('data_type', inspect.signature(core.nd.sample_index).parameters)
@@ -264,7 +262,7 @@ class EnvironmentsTest(unittest.TestCase):
             return source.node.vector if hasattr(source.node, 'vector') else source.default_value
         with core.GeoNodes('Declared properties test') as tree:
             mesh = core.Mesh.Cube()
-            bundle = core.nd.combine_bundle(value=core.Float(2))._out
+            bundle = core.nd.combine_bundle(value=core.Float(2))
             mesh.bundle = bundle
             setter = mesh._bsocket.node
             self.assertEqual(setter.bl_idname, 'GeometryNodeSetGeometryBundle')
@@ -275,7 +273,7 @@ class EnvironmentsTest(unittest.TestCase):
             self.assertEqual(result._bsocket.name, 'Bundle')
             self.assertEqual(result._bsocket.node.bl_idname, 'GeometryNodeGetGeometryBundle')
             self.assertFalse(input_value(result._bsocket.node.inputs['Remove']))
-            self.assertEqual(mesh._bsocket, geometry)
+            self.assertEqual(mesh._bsocket.node.bl_idname, 'GeometryNodeGetGeometryBundle')
             self.assertEqual(mesh.points.position._bsocket.node.bl_idname, 'GeometryNodeInputPosition')
             mesh.points[False].position = (1, 2, 3)
             node = mesh._bsocket.node
@@ -294,13 +292,21 @@ class EnvironmentsTest(unittest.TestCase):
             self.assertEqual(curve._bsocket.node.spline_type, 'BEZIER')
             curve.left_handle_position = (1, 0, 0)
             self.assertEqual(curve._bsocket.node.mode, 'LEFT')
-            self.assertEqual(curve.left_handle_offset._bsocket.node.bl_idname, 'GeometryNodeInputCurveHandlePositions')
-            self.assertTrue(input_value(curve.left_handle_offset._bsocket.node.inputs['Relative']))
+            for name, output, relative in (
+                    ('left_handle_position', 'Left', False),
+                    ('left_handle_offset', 'Left', True),
+                    ('right_handle_position', 'Right', False),
+                    ('right_handle_offset', 'Right', True)):
+                with self.subTest(property=name):
+                    result = getattr(curve, name)
+                    self.assertEqual(result._bsocket.node.bl_idname, 'GeometryNodeInputCurveHandlePositions')
+                    self.assertEqual(result._bsocket.name, output)
+                    self.assertEqual(input_value(result._bsocket.node.inputs['Relative']), relative)
 
     def test_declared_bundle_item_access(self):
         for factory in (core.GeoNodes,):
             with factory('Bundle item operators test'):
-                bundle = core.nd.combine_bundle()._out
+                bundle = core.nd.combine_bundle()
                 for value, value_type, identifier in ((1.5, core.Float, 'FLOAT'),
                                                        (2, core.Integer, 'INT'),
                                                        ((1, 2, 3), core.Vector, 'VECTOR'),
@@ -316,12 +322,11 @@ class EnvironmentsTest(unittest.TestCase):
                     self.assertIsInstance(item, value_type)
                     self.assertEqual(item._bsocket.node.bl_idname, 'NodeGetBundleItem')
                     self.assertEqual(item._bsocket.name, 'Item')
-                    self.assertEqual(bundle._bsocket, stored)
+                    self.assertEqual(bundle._bsocket.node.bl_idname, 'NodeGetBundleItem')
                     self.assertFalse(item._bsocket.node.inputs['Remove'].default_value)
-                with self.assertRaisesRegex(TypeError, 'bundle\\[path, Type\\]'):
-                    bundle['item']
+                self.assertIsInstance(bundle['item'], core.Float)
         with core.ShaderNodes('Unavailable bundle item operators'):
-            bundle = core.nd.combine_bundle()._out
+            bundle = core.nd.combine_bundle()
             self.assertNotIn('__setitem__', type(bundle).__dict__)
 
     def test_multi_input_instance_methods(self):
@@ -332,12 +337,15 @@ class EnvironmentsTest(unittest.TestCase):
             self.assertEqual(len(a._bsocket.node.inputs['Geometry'].links), 3)
             instances = a.to_instance(b, c)
             self.assertEqual(len(instances._bsocket.node.inputs['Geometry'].links), 3)
-            bundles = [core.nd.combine_bundle()._out for _ in range(3)]
+            bundles = [core.nd.combine_bundle() for _ in range(3)]
             joined = bundles[0].join(*bundles[1:])
             self.assertEqual(len(joined._bsocket.node.inputs['Bundle'].links), 3)
-            for operation in ('DIFFERENCE', 'UNION', 'INTERSECT'):
+            for method, operation in (('difference', 'DIFFERENCE'),
+                                      ('union', 'UNION'), ('intersect', 'INTERSECT')):
                 mesh = core.Mesh.Cube()
-                mesh.boolean(b, c, operation=operation)
+                self.assertNotIn('boolean', vars(type(mesh)))
+                self.assertNotIn('operation', inspect.signature(getattr(mesh, method)).parameters)
+                self.assertIs(getattr(mesh, method)(b, c), mesh)
                 node = mesh._bsocket.node
                 self.assertEqual(node.operation, operation)
                 links = [len(socket.links) for socket in node.inputs if socket.enabled and socket.type == 'GEOMETRY']
@@ -345,9 +353,9 @@ class EnvironmentsTest(unittest.TestCase):
             self.assertTrue(any(parameter.kind == inspect.Parameter.VAR_POSITIONAL
                                 for parameter in inspect.signature(core.nd.mesh_boolean).parameters.values()))
             union = core.nd.mesh_boolean(a, b, operation='UNION')
-            self.assertEqual(len(union._bnode.inputs['Mesh'].links), 2)
+            self.assertEqual(len(union.node._bnode.inputs['Mesh'].links), 2)
             difference = core.nd.mesh_boolean(b, c, mesh_1=a, operation='DIFFERENCE')
-            self.assertEqual(len(difference._bnode.inputs['Mesh 2'].links), 2)
+            self.assertEqual(len(difference.node._bnode.inputs['Mesh 2'].links), 2)
 
     def test_vector_generated_methods_and_shader_specialization(self):
         from environment_test_core.root.vector import Vector as RootVector
@@ -363,8 +371,8 @@ class EnvironmentsTest(unittest.TestCase):
         with core.ShaderNodes('Shader vector specialization'):
             vector = core.Vector((1, 2, 3))
             self.assertEqual(vector.mapping()._bsocket.node.bl_idname, 'ShaderNodeMapping')
-            self.assertEqual(vector.normal()._bsocket.node.bl_idname, 'ShaderNodeNormal')
-            transformed = vector.transform()
+            self.assertEqual(vector.normal._bsocket.node.bl_idname, 'ShaderNodeNormal')
+            transformed = vector.vector_transform()
             self.assertEqual(transformed._bsocket.node.bl_idname, 'ShaderNodeVectorTransform')
             self.assertEqual(transformed._bsocket.node.vector_type, 'VECTOR')
             for value, identifier in ((core.Vector.Tangent(), 'ShaderNodeTangent'),
@@ -384,31 +392,53 @@ class EnvironmentsTest(unittest.TestCase):
                 node = result._bsocket.node
                 self.assertEqual(node.bl_idname, 'GeometryNodeIndexSwitch')
                 self.assertEqual(len(node.index_switch_items), 3)
-                self.assertIn('.generated.', type(result).IndexSwitch.__module__)
-            result = core.Float(1).index_switch(2., 3., index=1)
+                self.assertEqual(type(result).IndexSwitch.__module__, 'environment_test_core.root.socket')
+            result = core.Float.IndexSwitch(1., 2., 3., index=1)
             self.assertEqual(len(result._bsocket.node.index_switch_items), 3)
             node = core.nd.index_switch(1., 2., 3., index=2)
-            self.assertEqual(len(node._bnode.index_switch_items), 3)
+            self.assertEqual(len(node.node._bnode.index_switch_items), 3)
             selector = core.Integer(name='Choice')
             result = core.Float.IndexSwitch(1., 2., 3., index=selector, default_index=2)
-            self.assertEqual(selector._interface_socket.default_value, 2)
-            self.assertEqual(result._bsocket.node.inputs['Index'].default_value, 2)
+            self.assertEqual(result._bsocket.node.inputs['Index'].links[0].from_socket, selector._bsocket)
             result = core.Float.IndexSwitch(1., 2., 3., default_index=1)
             self.assertEqual(result._bsocket.node.inputs['Index'].default_value, 1)
 
-    def test_handwritten_menu_switch(self):
-        for factory in (core.GeoNodes, core.ShaderNodes):
-            with factory('Handwritten Menu Switch'):
-                result = core.Float.MenuSwitch({'First': 1., 'Second': 2., 'Third': 3.}, default_menu='Second')
+    def test_generated_menu_switch(self):
+        from environment_test_core.root.socket import Socket
+        self.assertNotIn('menu_switch', vars(Socket))
+        factories = (core.GeoNodes, core.ShaderNodes) if core.blender_version[:2] >= (5, 3) else (core.GeoNodes,)
+        for factory in factories:
+            with self.subTest(environment=factory.__name__), factory('Generated Menu Switch'):
+                value = core.Float(1)
+                value.node_label = 'Original'
+                result = value.menu_switch(named_sockets={'Other': 2.}, Third=3., menu='Other')
+                node = result._bsocket.node
+                self.assertEqual(node.bl_idname, 'GeometryNodeMenuSwitch')
+                self.assertEqual(node.data_type, 'FLOAT')
+                self.assertEqual([item.name for item in node.enum_items], ['Original', 'Other', 'Third'])
+                self.assertEqual(node.inputs['Original'].links[0].from_socket, value._bsocket)
+                self.assertEqual(node.inputs['Other'].default_value, 2.)
+                self.assertEqual(node.inputs['Third'].default_value, 3.)
+                self.assertEqual(node.inputs['Menu'].default_value, 'Other')
+                self.assertIn('.generated.', type(result).menu_switch.__module__)
+                self.assertIsInstance(result, core.Float)
+                self.assertNotEqual(value._bsocket, result._bsocket)
+                result.menu = 'Third'
+                self.assertEqual(node.inputs['Menu'].default_value, 'Third')
+                static = core.nd.menu_switch(named_sockets={'One': 1.}, Two=2.,
+                                             menu='Two', data_type='FLOAT')
+                self.assertIsInstance(static, core.Float)
+                self.assertEqual([item.name for item in static.node._bnode.enum_items], ['One', 'Two'])
+                self.assertEqual(static.node._bnode.inputs['Menu'].default_value, 'Two')
+
+    def test_handwritten_menu_switch_constructor(self):
+        factories = (core.GeoNodes, core.ShaderNodes) if core.blender_version[:2] >= (5, 3) else (core.GeoNodes,)
+        for factory in factories:
+            with factory('Handwritten Menu Switch constructor'):
+                result = core.Float.MenuSwitch({'First': 1., 'Second': 2.}, default_menu='Second')
                 self.assertEqual(result._bsocket.node.bl_idname, 'GeometryNodeMenuSwitch')
-                self.assertEqual([item.name for item in result._bsocket.node.enum_items], ['First', 'Second', 'Third'])
                 self.assertEqual(result.node._default_menu, 'Second')
                 self.assertNotIn('MenuSwitch', vars(type(result)))
-                result = core.Float(1).menu_switch(self_name='Original', Other=2., default_menu='Other')
-                self.assertEqual([item.name for item in result._bsocket.node.enum_items], ['Original', 'Other'])
-                self.assertEqual(result.node._default_menu, 'Other')
-                node = core.nd.menu_switch(named_sockets={'One': 1., 'Two': 2.}, data_type='FLOAT')
-                self.assertEqual([item.name for item in node._bnode.enum_items], ['One', 'Two'])
 
     def test_node_positional_inputs(self):
         with core.GeoNodes('Node positional values'):
@@ -474,7 +504,7 @@ class EnvironmentsTest(unittest.TestCase):
             sample = core.Curve.Line().sample(value=core.Color((.1, .2, .3, 1)))
             self.assertEqual(sample._bsocket.node.data_type, 'FLOAT_COLOR')
             self.assertEqual(core.Boolean.Random()._bsocket.node.data_type, 'BOOLEAN')
-            self.assertIsInstance(core.Float.GridToPoints(), core.Cloud)
+            self.assertIsInstance(core.Cloud.FromGrid(), core.Cloud)
 
 
 

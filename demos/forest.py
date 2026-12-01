@@ -10,8 +10,8 @@
 from geonodes import *
 
 def demo(full=False):
-    trunk.build(full=full)
-    foliage.build(full=full)
+    trunk_material.build(full=full)
+    foliage_material.build(full=full)
 
     a_tree.build(full=full)
     trees_collection.build(full=full)

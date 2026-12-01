@@ -37,11 +37,11 @@ def uv_cylinder():
     with Layout("Replace the profile curve by aline"):
         count = profile.points.count
         line = Curve.Line().resample(count+1)
-        line.points._T_u = Spline.parameter_factor
+        line.points._T_u = nd.spline_parameter().factor
 
     with Layout("Curve to Mesh with open line"):
         t_curve = Curve(curve)
-        t_curve.points._T_v = Spline.parameter_factor
+        t_curve.points._T_v = nd.spline_parameter().factor
 
         mesh = t_curve.to_mesh(profile_curve=line, fill_caps=False)
         uv = Vector((Float("T u"), Float("T v"), 0))

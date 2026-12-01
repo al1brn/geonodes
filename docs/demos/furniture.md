@@ -101,8 +101,13 @@ Construction uses the Assembly's local frame:
 
 Block positions describe their minimum corner. The lateral input can position
 either the left or right edge; the stored position remains the minimum corner.
-Assembly placement applies a shared translation and rotation to the generated
-geometry.
+Elevation likewise selects **Bottom** (default) or **Top**. With Top selected,
+the entered Z coordinate positions the upper edge and the stored bottom is
+Z minus height. In Height / Target mode, the target is the opposite edge:
+Bottom uses Target minus Elevation; Top uses Elevation minus Target. Direct or
+referenced heights remain sizes. The same edge choices apply to Build Panel,
+including its thickness alignment. Assembly placement applies a shared
+translation and rotation to the generated geometry.
 
 Value entry menus offer **Value**, **Named Value** and context-specific standard
 dimensions. **Value** uses the explicit value and ignores `Offset`. **Named

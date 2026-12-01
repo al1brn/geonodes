@@ -1807,43 +1807,7 @@ class Socket(NodeCache, metaclass=EnvironmentType):
         node._default_menu = default_menu
         
         return cls(node._out)
-    
-    # ----------------------------------------------------------------------------------------------------
-    # Method version
-    # ----------------------------------------------------------------------------------------------------
 
-    def menu_switch(self,
-                self_name       : str = 'Self', 
-                named_sockets   : dict = {},
-                default_menu    : str = None,
-                **sockets):
-        """ > Node <&Node Menu Switch>
-
-        [&NO_JUMP]
-
-        Self is connected to the first menu item with the name provided as argument.
-
-        The items of the Menu Switch node are provided in the 'items' dict.
-        An group input socket named after the 'name' argument is linked to menu selector.
-
-        Parameters
-        ----------
-        named_sockets : dict, optional
-            sockets to create default={}.
-
-        default_menu : str, optional
-            default menu value default=None.
-
-        sockets : dict
-            items
-
-
-        Returns
-        -------
-        Socket
-        """        
-        return self.MenuSwitch(named_sockets = {self_name: self, **named_sockets}, default_menu=default_menu, **sockets)
-    
     # ====================================================================================================
     # Setting the menu
     # ====================================================================================================

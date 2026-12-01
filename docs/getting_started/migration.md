@@ -73,6 +73,41 @@ Set `@shader(target='CYCLES')` or `@shader(target='EEVEE')` for a material-speci
 default target. The default is `'ALL'`. Explicit `set_*` calls can select a
 different target when a material needs several output nodes.
 
+## Menu Switch instance methods (5.2 and 5.3)
+
+`value.menu_switch(named_sockets={}, menu=None, **sockets)` is generated from
+its socket type. The original value becomes the first item, named after its
+node label (or its socket name). Pass additional items in `named_sockets` or
+as keywords, and select an item with `menu`:
+
+```python
+value = Float(1)
+value.node_label = "Original"
+result = value.menu_switch(Other=2., menu="Other")
+```
+
+Replace the old `self_name="Original"` option by setting `value.node_label`,
+and replace `default_menu="Other"` with `menu="Other"`. These old keywords
+are interpreted as item names by the generated method, not as options.
+The method returns the selected value as a socket and leaves `value` unchanged.
+You can change the selection later with `result.menu = "Original"`.
+
+`nd.menu_switch(named_sockets={"One": 1., "Two": 2.}, menu="Two", data_type="FLOAT")`
+also returns the output socket directly. The separate handwritten class
+constructor `Float.MenuSwitch(..., default_menu=...)` remains available.
+Menu Switch is available in Geometry Nodes in Blender 5.2, and in both
+Geometry Nodes and Shader Nodes in Blender 5.3.
+
+## Mesh Boolean operations
+
+Use `mesh.union(*others)`, `mesh.intersect(*others)` or
+`mesh.difference(*others)`. Each method fixes the operation and connects the
+original mesh to the correct input. The general instance method
+`mesh.boolean(..., operation=...)` is no longer generated: Blender disables
+its separate first input for Union and Intersect.
+
+`nd.mesh_boolean(..., operation=...)` remains available for explicit node calls.
+
 ## Version scope
 
 These guides describe the current decorator API. Blender 5.3 loads `core_5_3`, Blender 5.4 loads `core_5_4`, and so on.

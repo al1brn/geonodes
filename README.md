@@ -2,7 +2,7 @@
 
 ![geonodes](docs/getting_started/images/bandeau.png)
 
-> Current guides follow the decorator API and have been checked with **Blender 5.3 Beta**.
+> Current guides follow the decorator API and have been checked with **Blender 5.3**.
 > The loaded API must match the exact running Blender version.
 
 **Geometry Nodes** is a powerful **Blender** feature allowing the creation of amazing 3D models.

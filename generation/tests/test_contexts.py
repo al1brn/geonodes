@@ -137,7 +137,7 @@ class ContextGenerationTest(unittest.TestCase):
             self.assertIn(prefix + 'compare', {node.name for node in generated.body if isinstance(node, ast.FunctionDef)})
 
 
-    def test_anonymous_items_generate_index_switch_and_keep_manual_menu(self):
+    def test_anonymous_items_generate_index_switch(self):
         import bpy
         from geonodes.generation.node_info import NodeInfo
         tree = bpy.data.node_groups.new('Index Switch exclusions', 'GeometryNodeTree')
@@ -159,18 +159,35 @@ class ContextGenerationTest(unittest.TestCase):
             self.assertFalse(function.args.kwarg)
             self.assertNotIn('_0', {argument.arg for argument in function.args.kwonlyargs})
             self.assertIn("Node('Index Switch', *values", source)
-            menu = NodeInfo(tree, tree.nodes.new('GeometryNodeMenuSwitch'))
-            self.assertEqual(menu.default_implementation()['kind'], 'NONE')
-            references = self.registry.cross_refs['GeometryNodeTree']['GeometryNodeMenuSwitch']['Socket']
-            self.assertEqual([reference['func_name'] for reference in references], ['MenuSwitch', 'menu_switch'])
-            self.assertIn('default_menu', references[0]['signature'])
-            with patch.object(NodeInfo, 'loop_on_nodes', side_effect=lambda func, **kwargs: func(menu)):
-                self.registry.gen_static_code()
-            self.assertTrue(any('def menu_switch(' in source for source in
-                                self.registry.files['GeometryNodeTree']['static_nd.py']))
         finally:
             bpy.data.node_groups.remove(tree)
 
+
+    def test_menu_switch_uses_standard_generation(self):
+        import bpy
+        from geonodes.generation.node_info import NodeInfo
+        factories = ('GeometryNodeTree', 'ShaderNodeTree') if bpy.app.version[:2] >= (5, 3) else ('GeometryNodeTree',)
+        for tree_type in factories:
+            with self.subTest(tree_type=tree_type):
+                tree = bpy.data.node_groups.new('Generated Menu Switch', tree_type)
+                try:
+                    node = NodeInfo(tree, tree.nodes.new('GeometryNodeMenuSwitch'))
+                    registry = TreeClass(tree_type)
+                    with patch.object(NodeInfo, 'loop_on_nodes', side_effect=lambda func, **kwargs: func(node)):
+                        registry.gen_static_code()
+                        registry.gen_nodes()
+                    sources = registry.files[tree_type]
+                    self.assertTrue(any('def menu_switch(' in source for source in sources['static_nd.py']))
+                    source = next(source for source in sources['float.py'] if 'def menu_switch(' in source)
+                    function = ast.parse(textwrap.dedent(source)).body[0]
+                    self.assertEqual([arg.arg for arg in function.args.args], ['self', 'named_sockets', 'menu'])
+                    self.assertEqual(function.args.kwarg.arg, 'sockets')
+                    self.assertNotIn('self_name', source)
+                    self.assertNotIn('default_menu', source)
+                    compile('from __future__ import annotations\nclass Generated:\n' + source,
+                            '<menu_switch>', 'exec')
+                finally:
+                    bpy.data.node_groups.remove(tree)
 
     def test_item_access_delegates_to_generated_methods(self):
         import bpy
